@@ -35,5 +35,5 @@ export const company = {
 
 /** Créditos que se muestran al pie de la landing. */
 export const credits = {
-  madeBy: "Kinflow",
+  madeBy: "Chia Digital",
 } as const;

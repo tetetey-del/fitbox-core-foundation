@@ -1,3 +1,4 @@
+import { company } from "@/config/company";
 /**
  * Dirección pública de Kinflow. Los links que se comparten (el del box, las
  * invitaciones) salen siempre con esta dirección, aunque se copien desde
@@ -13,8 +14,8 @@ export function publicOrigin(): string {
   return PRODUCTION_HOSTS.has(window.location.hostname) ? APP_URL : window.location.origin;
 }
 
-/** Contacto de Kinflow (lo ve solo el dueño del box). */
-export const SUPPORT_EMAIL = "hola.kinflow@gmail.com";
+/** Contacto de Chia Digital (lo ve solo el dueño del box). Se cambia en src/config/company.ts. */
+export const SUPPORT_EMAIL: string = company.emails.support;
 export const SUPPORT_WHATSAPP = "+34613431913";
 export const SUPPORT_WHATSAPP_LABEL = "+34 613 43 19 13";
 
