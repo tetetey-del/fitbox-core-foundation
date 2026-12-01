@@ -31,6 +31,15 @@ const DEMO_CLEARED_KEY = buildKey(null, "demo_cleared");
 /** Versión del gimnasio de demo. Si cambia, los navegadores con la demo vieja se vuelven a sembrar. */
 const DEMO_VERSION_KEY = buildKey(null, "demo_version");
 const DEMO_VERSION = 13;
+/** Semana (lunes) en la que se armó la demo. Si cambió, se vuelve a armar para que siempre haya clases en la semana actual. */
+const DEMO_WEEK_KEY = buildKey(null, "demo_week");
+const currentWeekKey = () => toDateKey(startOfWeek(new Date()));
+
+/** ¿La demo guardada en este navegador está al día (versión y semana)? */
+function demoIsCurrent(seeded: boolean): boolean {
+  const version = get<number>(DEMO_VERSION_KEY, seeded ? 1 : 0);
+  return seeded && version >= DEMO_VERSION && get<string>(DEMO_WEEK_KEY, "") === currentWeekKey();
+}
 /** Boxes de demos anteriores que se borran al actualizar: FitBox (v1) y versiones previas de Chia (v2 a v6). */
 const OLD_DEMO_SLUGS = ["crossfit-norte", "box-sur", "chia-training", "ritmo-crossfit", "bora-crossfit"];
 const OLD_SUPERADMIN_EMAILS = ["isaac@fitbox.io"];
@@ -497,8 +506,7 @@ function createChiaTenant(): SeedResult {
 export function bootstrapDemoIfNeeded(): void {
   if (get<boolean>(DEMO_CLEARED_KEY, false)) return;
   const seeded = get<boolean>(SEEDED_KEY, false);
-  const version = get<number>(DEMO_VERSION_KEY, seeded ? 1 : 0);
-  if (seeded && version >= DEMO_VERSION) return;
+  if (demoIsCurrent(seeded)) return;
   if (seeded) removeOldDemo();
 
   // Ejecuta el trabajo asíncrono (hash de passwords). No bloquea la UI:
@@ -513,8 +521,7 @@ export function bootstrapDemoIfNeeded(): void {
 export async function ensureDemoReady(): Promise<void> {
   if (get<boolean>(DEMO_CLEARED_KEY, false)) remove(DEMO_CLEARED_KEY);
   const seeded = get<boolean>(SEEDED_KEY, false);
-  const version = get<number>(DEMO_VERSION_KEY, seeded ? 1 : 0);
-  if (seeded && version >= DEMO_VERSION) return;
+  if (demoIsCurrent(seeded)) return;
   if (seeded) removeOldDemo();
   await seedAsync();
 }
@@ -599,6 +606,7 @@ async function seedAsync(): Promise<void> {
 
   set(SEEDED_KEY, true);
   set(DEMO_VERSION_KEY, DEMO_VERSION);
+  set(DEMO_WEEK_KEY, currentWeekKey());
   notifyDataChanged();
 }
 
