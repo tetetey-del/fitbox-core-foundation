@@ -68,12 +68,12 @@ function ClasesPage() {
         </TabsList>
 
         {isAdmin && <TabsContent value="plantillas" className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
               {templates.length} plantilla{templates.length === 1 ? "" : "s"} definida
               {templates.length === 1 ? "" : "s"}.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setGenerating(true)}>
                 <Repeat className="h-4 w-4 mr-2" strokeWidth={1.5} />
                 Generar sesiones

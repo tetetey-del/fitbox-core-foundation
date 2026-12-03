@@ -122,7 +122,7 @@ function ConfigPage() {
           </p>
         }
       >
-        <div className="grid gap-8 max-w-3xl">
+        <div className="grid grid-cols-1 gap-8 max-w-3xl">
           <PlanSection />
           <section className="space-y-4 rounded-lg border border-border bg-card p-6">
             <div>
