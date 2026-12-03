@@ -128,7 +128,7 @@ export function exportTenantData(tenantId: string): BackupPayload {
 export function downloadBackup(payload: BackupPayload): void {
   const iso = payload.meta.exportedAt.slice(0, 10);
   const slug = slugify(payload.tenant.slug || payload.tenant.name);
-  const filename = `fitbox-backup-${slug}-${iso}.json`;
+  const filename = `kinflow-backup-${slug}-${iso}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
   });

@@ -1,6 +1,6 @@
 # Despliegue
 
-FitBox es una SPA / SSR-ready sobre TanStack Start. Se puede publicar de tres formas:
+Kinflow es una SPA / SSR-ready sobre TanStack Start. Se puede publicar de tres formas:
 
 1. **Publicar desde Lovable** (recomendado para la demo).
 2. **Desplegar el build estático** en cualquier hosting.
