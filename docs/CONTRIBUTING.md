@@ -1,4 +1,4 @@
-# Contribuir a FitBox
+# Contribuir a Kinflow
 
 ¡Gracias por tu interés! Este documento resume el flujo de trabajo y las
 convenciones para colaborar en el proyecto.

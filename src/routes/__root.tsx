@@ -113,8 +113,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Kinflow es el software todo-en-uno para gimnasios, boxes y centros de entrenamiento: reservas, socios, cuotas, clases y app con tu marca." },
       { property: "og:description", content: "Kinflow es el software todo-en-uno para gimnasios, boxes y centros de entrenamiento: reservas, socios, cuotas, clases y app con tu marca." },
       { name: "twitter:description", content: "Kinflow es el software todo-en-uno para gimnasios, boxes y centros de entrenamiento: reservas, socios, cuotas, clases y app con tu marca." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/47f3dded-7e62-4194-8c97-12c55a5f2e7b/id-preview-a17b69e1--8a43a2be-09b4-4706-bf2f-6bdd77dd3d83.lovable.app-1783161887024.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/47f3dded-7e62-4194-8c97-12c55a5f2e7b/id-preview-a17b69e1--8a43a2be-09b4-4706-bf2f-6bdd77dd3d83.lovable.app-1783161887024.png" },
+      { property: "og:image", content: "https://kinflow.es/og-kinflow.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Kinflow — Tu gimnasio, siempre en flow." },
+      { name: "twitter:image", content: "https://kinflow.es/og-kinflow.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
