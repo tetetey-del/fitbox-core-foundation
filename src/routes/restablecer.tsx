@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { AuthError } from "@/lib/services/auth.service";
 import { cloudEnterIfSignedIn, cloudSetNewPassword } from "@/lib/cloud/auth";
@@ -96,8 +97,7 @@ function ResetPage() {
     <AuthShell title="Nueva contraseña" subtitle="Elige una contraseña nueva para tu cuenta.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Nueva contraseña" hint="Mínimo 8 caracteres.">
-          <Input
-            type="password"
+          <PasswordInput
             required
             autoFocus
             value={password}
@@ -106,8 +106,7 @@ function ResetPage() {
           />
         </Field>
         <Field label="Repetir contraseña">
-          <Input
-            type="password"
+          <PasswordInput
             required
             value={password2}
             onChange={(e) => setPassword2(e.target.value)}
