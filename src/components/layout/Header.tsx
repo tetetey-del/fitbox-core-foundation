@@ -17,6 +17,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { getMembershipStatus } from "@/lib/services/membership.service";
 import { useDataVersion } from "@/lib/data-bus";
 import { UserAvatar } from "@/components/members/UserAvatar";
+import { logoutDestination } from "@/lib/demoReturn";
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "Admin",
@@ -36,8 +37,9 @@ export function Header() {
   const status = isMember ? getMembershipStatus(currentUser.id) : null;
 
   const handleLogout = () => {
+    const to = logoutDestination();
     logout();
-    navigate({ to: "/login" });
+    navigate({ to });
   };
 
   return (

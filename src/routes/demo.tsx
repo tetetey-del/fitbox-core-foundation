@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { ensureDemoProfileReady } from "@/lib/seed";
 import { saveBoxBrand } from "@/lib/boxBrand";
+import { rememberDemoReturn } from "@/lib/demoReturn";
 import { AuthShell } from "./login";
 
 export const Route = createFileRoute("/demo")({
@@ -97,6 +98,8 @@ export function DemoChooser({ country }: { country: Country }) {
     setBusy(role.id);
     try {
       await ensureDemoProfileReady(country);
+      // Al cerrar sesión, volver aquí para entrar con otro rol.
+      rememberDemoReturn(country === "es" ? "/demo" : `/demo/${country}`);
       // La demo no es un box real: sin marca guardada de otro box.
       saveBoxBrand(null);
       await loginWithPassword(role.email, DEMO_PASSWORD);
