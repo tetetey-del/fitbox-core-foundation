@@ -16,6 +16,7 @@ import { syncCycleWods } from "@/lib/services/wodCycle.service";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { BlockedScreen, TrialBanner, usePlanBlocked } from "@/components/plan/PlanGate";
 import { currentTerms } from "@/lib/placeTerms";
+import { consumeLogoutTarget, logoutDestination } from "@/lib/demoReturn";
 
 // El ciclo de programación se pone al día una vez por carga y por box.
 const cycleSynced = new Set<string>();
@@ -26,7 +27,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const planBlocked = usePlanBlocked();
 
   useEffect(() => {
-    if (ready && !session) navigate({ to: "/login" });
+    if (ready && !session) navigate({ to: consumeLogoutTarget() });
   }, [ready, session, navigate]);
 
   // Service worker para las notificaciones push (solo boxes reales).
@@ -34,9 +35,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
     if (session?.cloud) registerServiceWorker();
   }, [session?.cloud]);
 
+  // Recordatorios de cuota: en la demo los genera la app; en los boxes reales, el servidor.
   useEffect(() => {
-    if (currentTenant?.id) scanExpiringMembershipsForTenant(currentTenant.id);
-  }, [currentTenant?.id]);
+    if (currentTenant?.id && !session?.cloud && scanExpiringMembershipsForTenant(currentTenant.id) > 0) notifyDataChanged();
+  }, [currentTenant?.id, session?.cloud]);
 
   // Staff: deja puestos los WODs del ciclo de programación de las próximas semanas.
   useEffect(() => {
@@ -62,7 +64,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             {currentTenant.name} está temporalmente desactivado por la plataforma.
             Contacta con soporte para más información.
           </p>
-          <Button className="mt-6" variant="outline" onClick={() => { logout(); navigate({ to: "/login" }); }}>
+          <Button className="mt-6" variant="outline" onClick={() => { const to = logoutDestination(); logout(); navigate({ to }); }}>
             Cerrar sesión
           </Button>
         </div>
@@ -71,7 +73,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }
 
   if (planBlocked) {
-    return <BlockedScreen onLogout={() => { logout(); navigate({ to: "/login" }); }} />;
+    return <BlockedScreen onLogout={() => { const to = logoutDestination(); logout(); navigate({ to }); }} />;
   }
 
   return (

@@ -34,6 +34,7 @@ import { Route as AppManifestSlugRouteImport } from './routes/app-manifest.$slug
 import { Route as BSlugRouteImport } from './routes/b.$slug'
 import { Route as DemoArRouteImport } from './routes/demo_.ar'
 import { Route as DemoBoraRouteImport } from './routes/demo_.bora'
+import { Route as DemoOldschoolRouteImport } from './routes/demo_.oldschool'
 import { Route as InvitacionCodeRouteImport } from './routes/invitacion.$code'
 import { Route as LegalAvisoLegalRouteImport } from './routes/legal.aviso-legal'
 import { Route as LegalCookiesRouteImport } from './routes/legal.cookies'
@@ -167,6 +168,11 @@ const DemoBoraRoute = DemoBoraRouteImport.update({
   path: '/demo/bora',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoOldschoolRoute = DemoOldschoolRouteImport.update({
+  id: '/demo_/oldschool',
+  path: '/demo/oldschool',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvitacionCodeRoute = InvitacionCodeRouteImport.update({
   id: '/invitacion/$code',
   path: '/invitacion/$code',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/b/$slug': typeof BSlugRoute
   '/demo/ar': typeof DemoArRoute
   '/demo/bora': typeof DemoBoraRoute
+  '/demo/oldschool': typeof DemoOldschoolRoute
   '/invitacion/$code': typeof InvitacionCodeRoute
   '/legal/aviso-legal': typeof LegalAvisoLegalRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByTo {
   '/b/$slug': typeof BSlugRoute
   '/demo/ar': typeof DemoArRoute
   '/demo/bora': typeof DemoBoraRoute
+  '/demo/oldschool': typeof DemoOldschoolRoute
   '/invitacion/$code': typeof InvitacionCodeRoute
   '/legal/aviso-legal': typeof LegalAvisoLegalRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -298,6 +306,7 @@ export interface FileRoutesById {
   '/b/$slug': typeof BSlugRoute
   '/demo_/ar': typeof DemoArRoute
   '/demo_/bora': typeof DemoBoraRoute
+  '/demo_/oldschool': typeof DemoOldschoolRoute
   '/invitacion/$code': typeof InvitacionCodeRoute
   '/legal/aviso-legal': typeof LegalAvisoLegalRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/b/$slug'
     | '/demo/ar'
     | '/demo/bora'
+    | '/demo/oldschool'
     | '/invitacion/$code'
     | '/legal/aviso-legal'
     | '/legal/cookies'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/b/$slug'
     | '/demo/ar'
     | '/demo/bora'
+    | '/demo/oldschool'
     | '/invitacion/$code'
     | '/legal/aviso-legal'
     | '/legal/cookies'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/b/$slug'
     | '/demo_/ar'
     | '/demo_/bora'
+    | '/demo_/oldschool'
     | '/invitacion/$code'
     | '/legal/aviso-legal'
     | '/legal/cookies'
@@ -437,6 +449,7 @@ export interface RootRouteChildren {
   BSlugRoute: typeof BSlugRoute
   DemoArRoute: typeof DemoArRoute
   DemoBoraRoute: typeof DemoBoraRoute
+  DemoOldschoolRoute: typeof DemoOldschoolRoute
   InvitacionCodeRoute: typeof InvitacionCodeRoute
   LegalAvisoLegalRoute: typeof LegalAvisoLegalRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
@@ -623,6 +636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoBoraRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/demo_/oldschool': {
+      id: '/demo_/oldschool'
+      path: '/demo/oldschool'
+      fullPath: '/demo/oldschool'
+      preLoaderRoute: typeof DemoOldschoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invitacion/$code': {
       id: '/invitacion/$code'
       path: '/invitacion/$code'
@@ -701,6 +721,7 @@ const rootRouteChildren: RootRouteChildren = {
   BSlugRoute: BSlugRoute,
   DemoArRoute: DemoArRoute,
   DemoBoraRoute: DemoBoraRoute,
+  DemoOldschoolRoute: DemoOldschoolRoute,
   InvitacionCodeRoute: InvitacionCodeRoute,
   LegalAvisoLegalRoute: LegalAvisoLegalRoute,
   LegalCookiesRoute: LegalCookiesRoute,

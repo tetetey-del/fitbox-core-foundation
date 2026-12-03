@@ -14,14 +14,13 @@ import { useDataVersion } from "@/lib/data-bus";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/dashboard/KpiCard";
+import { FeesDueCard } from "@/components/dashboard/FeesDueCard";
 import {
-  getExpiringMemberships,
   getMonthlyKpis,
   getMonthlyRevenue,
   getOccupancyByWeekday,
 } from "@/lib/services/analytics.service";
 import { formatMoney, formatMonthShort } from "@/lib/format";
-import { formatDate } from "@/lib/date";
 import { pendingOrdersCount } from "@/lib/services/shop.service";
 import { listLocations } from "@/lib/services/locations.service";
 import { useModules } from "@/hooks/useModules";
@@ -31,7 +30,7 @@ import { currentTerms } from "@/lib/placeTerms";
 
 /**
  * Panel principal del rol admin: KPIs mensuales, gráficos de ingresos y
- * ocupación, y listado de membresías próximas a expirar.
+ * ocupación, y cuotas por cobrar (vencidas y por vencer).
  */
 export function OwnerDashboard() {
   const version = useDataVersion();
@@ -41,7 +40,6 @@ export function OwnerDashboard() {
   const kpis = useMemo(() => getMonthlyKpis(new Date(), locationId), [locationId, version]);
   const revenue = useMemo(() => getMonthlyRevenue(6, locationId), [locationId, version]);
   const occupancy = useMemo(() => getOccupancyByWeekday(4, locationId), [locationId, version]);
-  const expiring = useMemo(() => getExpiringMemberships(7, locationId), [locationId, version]);
 
   const modules = useModules();
   const pendingOrders = useMemo(() => (modules.shop ? pendingOrdersCount() : 0), [modules.shop]);
@@ -92,6 +90,8 @@ export function OwnerDashboard() {
           icon={<Calendar className="h-4 w-4" strokeWidth={1.5} />}
         />
       </div>
+
+      <FeesDueCard />
 
       {modules.shop && pendingOrders > 0 && (
         <Link
@@ -161,34 +161,6 @@ export function OwnerDashboard() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-sm font-medium">Membresías que expiran pronto</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Próximos 7 días</p>
-          </div>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/socios">Ver socios <ArrowRight className="h-4 w-4 ml-1" strokeWidth={1.5} /></Link>
-          </Button>
-        </div>
-        {expiring.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hay membresías próximas a expirar.</p>
-        ) : (
-          <div className="divide-y divide-border">
-            {expiring.map((e) => (
-              <div key={e.userId} className="flex items-center justify-between py-2 text-sm">
-                <div>
-                  <div className="font-medium">{e.userName}</div>
-                  <div className="text-xs text-muted-foreground">Caduca {formatDate(e.endDate)}</div>
-                </div>
-                <Badge variant="outline" className="text-xs">
-                  {e.daysLeft === 0 ? "Hoy" : `${e.daysLeft} día${e.daysLeft === 1 ? "" : "s"}`}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

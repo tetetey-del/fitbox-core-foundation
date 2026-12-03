@@ -13,6 +13,7 @@ import { daysBetween, formatDate, parseDateKey } from "@/lib/date";
 import { formatMoney, formatPlanPrice } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, PLAN_DURATION_LABEL } from "@/types";
 import { currentTerms } from "@/lib/placeTerms";
+import { getFeeDue } from "@/lib/services/fees.service";
 
 export const Route = createFileRoute("/membresia")({
   head: () => ({ meta: [{ title: "Mi membresía — Kinflow" }] }),
@@ -43,6 +44,8 @@ function MembershipPage() {
   const total = plan?.type === "credits" ? plan.creditsPerMonth ?? 0 : 0;
   const left = membership?.creditsRemaining ?? 0;
   const daysLeft = membership ? daysBetween(new Date(), parseDateKey(membership.endDate)) : 0;
+  const fee = getFeeDue(currentUser.id);
+  const expiredFee = fee?.state === "expired" ? fee : null;
 
   return (
     <AppLayout>
@@ -92,8 +95,20 @@ function MembershipPage() {
           ) : (
             <>
               <div className="text-xs uppercase tracking-wider opacity-80">Tu plan</div>
-              <div className="mt-1 text-xl font-semibold">Todavía no tienes un plan activo</div>
-              <p className="mt-2 text-sm opacity-90">Habla con tu {currentTerms().place} para elegir uno y empezar a reservar clases.</p>
+              {expiredFee ? (
+                <>
+                  <div className="mt-1 text-xl font-semibold">Tu cuota está vencida</div>
+                  <p className="mt-2 text-sm opacity-90">
+                    {expiredFee.plan.name} · {formatMoney(expiredFee.amount)} · venció el {formatDate(expiredFee.endDate)}. Hasta renovarla no puedes
+                    reservar clases. Pásate por el {currentTerms().place} para renovarla.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="mt-1 text-xl font-semibold">Todavía no tienes un plan activo</div>
+                  <p className="mt-2 text-sm opacity-90">Habla con tu {currentTerms().place} para elegir uno y empezar a reservar clases.</p>
+                </>
+              )}
             </>
           )}
         </section>

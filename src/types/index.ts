@@ -507,6 +507,7 @@ export type NotificationType =
   | "waitlist_offer"
   | "waitlist_offer_expired"
   | "membership_expiring"
+  | "membership_expired"
   | "session_cancelled"
   | "new_post"
   | "challenge_completed"

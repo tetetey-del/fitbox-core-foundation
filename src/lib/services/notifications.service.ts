@@ -2,13 +2,13 @@
  * @file Servicio de notificaciones internas.
  * Responsabilidad: crear notificaciones dirigidas a un usuario (con dedupe
  * opcional por clave), consultarlas para la sesión activa y escanear
- * membresías próximas a expirar. No envía email ni push.
+ * cuotas por vencer o vencidas. No envía email ni push (eso lo hace el servidor en los boxes reales).
  */
 import type { Notification, NotificationType } from "@/types";
 import { notificationsRepo, notificationsRepoFor } from "@/lib/storage/repositories/notifications.repo";
 import { listUsersOfTenant } from "@/lib/storage/repositories/users.repo";
-import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
-import { daysBetween, parseDateKey } from "@/lib/date";
+import { getFeeDue, shortDate, type FeeDue } from "@/lib/services/fees.service";
+import { formatMoney } from "@/lib/format";
 import { sessionStore } from "@/lib/storage/session";
 import { currentTerms } from "@/lib/placeTerms";
 
@@ -81,35 +81,56 @@ export function markAllRead(): void {
     .forEach((n) => notificationsRepo.update(n.id, { read: true }));
 }
 
+/** Texto de los recordatorios de cuota (el servidor usa los mismos en kf_fee_notices). */
+export function feeNoticeText(due: FeeDue, place: string): { title: string; body: string } {
+  const what = `${due.plan.name}, ${formatMoney(due.amount)}`;
+  if (due.state === "expired")
+    return {
+      title: "Tu cuota está vencida",
+      body: `Tu cuota (${what}) venció el ${shortDate(due.endDate)}. Hasta renovarla no puedes reservar clases. Pásate por el ${place} para renovarla.`,
+    };
+  if (due.state === "today")
+    return { title: "Tu cuota vence hoy", body: `Tu cuota (${what}) vence hoy. Renuévala en el ${place} para seguir reservando tus clases.` };
+  return {
+    title: "Tu cuota vence pronto",
+    body: `Tu cuota (${what}) vence el ${shortDate(due.endDate)}. Renuévala en el ${place} para seguir reservando tus clases.`,
+  };
+}
+
 /**
- * Genera notificaciones de membresía próxima a expirar (7 días).
- * Idempotente por membershipId + endDate.
+ * Recordatorios automáticos de cuota a cada socia: 3 días antes, el día del vencimiento y
+ * al quedar vencida (una vez cada uno). Idempotente por membresía + fecha + momento.
+ * Solo en la demo: en los boxes reales los manda el servidor todos los días (kf_fee_notices).
  */
-export function scanExpiringMembershipsForTenant(tenantId: string): void {
-  const users = listUsersOfTenant(tenantId);
-  const today = new Date();
-  users
+export function scanExpiringMembershipsForTenant(tenantId: string): number {
+  const place = currentTerms().place;
+  let created = 0;
+  listUsersOfTenant(tenantId)
     .filter((u) => u.role === "member")
     .forEach((u) => {
-      const active = membershipsRepo
-        .query({ userId: u.id })
-        .find((m) => m.status === "active");
-      if (!active) return;
-      const days = daysBetween(today, parseDateKey(active.endDate));
-      if (days < 0 || days > 7) return;
+      const due = getFeeDue(u.id);
+      if (!due || due.days < -30) return;
+      const { title, body } = feeNoticeText(due, place);
+      const key = `fee:${due.membership.id}:${due.endDate}:${due.state}`;
+      if (notificationsRepoFor(tenantId).list().some((n) => n.userId === u.id && n.dedupeKey === key)) return;
+      created++;
       notify({
         tenantId,
         userId: u.id,
-        type: "membership_expiring",
-        title: "Tu plan expira pronto",
-        body:
-          days === 0
-            ? `Tu plan caduca hoy. Habla con el ${currentTerms().place} para renovarlo.`
-            : `Tu plan caduca en ${days} día${days === 1 ? "" : "s"}.`,
-        linkTo: "/dashboard",
-        dedupeKey: `expiring:${active.id}:${active.endDate}`,
+        type: due.state === "expired" ? "membership_expired" : "membership_expiring",
+        title,
+        body,
+        linkTo: "/membresia",
+        dedupeKey: key,
       });
     });
+  return created;
+}
+
+/** ¿Ya se le mandó a la socia el recordatorio automático de esta cuota? */
+export function feeReminderSent(due: FeeDue): boolean {
+  const key = `fee:${due.membership.id}:${due.endDate}:${due.state}`;
+  return notificationsRepo.query({ userId: due.userId }).some((n) => n.dedupeKey === key);
 }
 
 export function relativeTime(iso: string): string {

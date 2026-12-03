@@ -20,6 +20,7 @@ import { useDataVersion } from "@/lib/data-bus";
 import { monthlyAttendance, totalAttendance } from "@/components/members/memberDetail/attendance.helpers";
 import { missingOptionalData, needsProfileData, todayKey } from "@/lib/memberData";
 import { currentTerms } from "@/lib/placeTerms";
+import { logoutDestination } from "@/lib/demoReturn";
 
 
 export const Route = createFileRoute("/mi-cuenta")({
@@ -58,8 +59,9 @@ function MyAccountPage() {
           variant="outline"
           className="w-full sm:w-auto"
           onClick={() => {
+            const to = logoutDestination();
             logout();
-            navigate({ to: "/login" });
+            navigate({ to });
           }}
         >
           <LogOut className="h-4 w-4 mr-2" strokeWidth={1.5} /> Cerrar sesión

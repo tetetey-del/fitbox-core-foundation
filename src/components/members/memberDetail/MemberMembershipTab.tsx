@@ -10,6 +10,8 @@ import {
 } from "@/lib/services/membership.service";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { formatDate } from "@/lib/date";
+import { formatMoney } from "@/lib/format";
+import { getFeeDue } from "@/lib/services/fees.service";
 
 interface Props {
   userId: string;
@@ -20,6 +22,19 @@ interface Props {
 export function MemberMembershipTab({ userId, onAssign }: Props) {
   const membership = getActiveMembership(userId);
   const plan = membership ? getPlan(membership.planId) : null;
+  // Cuota vencida sin renovar: se puede cobrar y renovar desde aquí.
+  const fee = getFeeDue(userId);
+  const expired = !membership && fee?.state === "expired" ? fee : null;
+
+  const handleRenewExpired = () => {
+    if (!expired) return;
+    const res = renewMembership(expired.membership.id, {
+      registerPayment: { amount: expired.amount, method: "efectivo", notes: `Renovación ${expired.plan.name}` },
+    });
+    if (!res.ok) return toast.error(res.reason ?? "No se pudo renovar");
+    toast.success("Cuota cobrada y renovada", { description: "Ya puede volver a reservar." });
+    notifyDataChanged();
+  };
 
   const handleRenew = () => {
     if (!membership || !plan) return;
@@ -109,6 +124,17 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
           <div className="text-muted-foreground text-xs mt-2">
             Del {formatDate(membership.startDate)} al {formatDate(membership.endDate)}
           </div>
+        </div>
+      ) : expired ? (
+        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm">
+          <div className="font-medium">Cuota vencida · {expired.plan.name}</div>
+          <div className="text-muted-foreground mt-1">
+            Venció el {formatDate(expired.endDate)} ({formatMoney(expired.amount)}). No puede reservar hasta renovarla.
+          </div>
+          <Button size="sm" className="mt-3" onClick={handleRenewExpired}>
+            <RotateCcw className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
+            Cobrar {formatMoney(expired.amount)} y renovar
+          </Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">Sin plan activo.</p>
