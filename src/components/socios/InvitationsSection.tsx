@@ -269,6 +269,17 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
     toast.success("Código regenerado");
   };
 
+  // Invitación caducada o revocada: se renueva (código nuevo, 7 días más) y, si tiene email, le vuelve a llegar.
+  const resend = (inv: Invitation) => {
+    regenerateInvitation(tenantId, inv.id);
+    notifyDataChanged();
+    toast.success(
+      inv.email && isCloudSession()
+        ? `Invitación renovada: le llega de nuevo por email a ${inv.email}`
+        : "Invitación renovada: ya puedes volver a compartirla",
+    );
+  };
+
   const revoke = (id: string) => {
     revokeInvitation(tenantId, id);
     notifyDataChanged();
@@ -321,6 +332,12 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
                     <Trash2 className="h-3.5 w-3.5 text-destructive" strokeWidth={1.5} />
                   </Button>
                 </>
+              )}
+              {(i.status === "expired" || i.status === "revoked") && (
+                <Button size="sm" variant="outline" onClick={() => resend(i)} className="h-7 gap-1.5 text-xs">
+                  <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Reenviar
+                </Button>
               )}
             </div>
           </li>

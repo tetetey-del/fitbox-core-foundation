@@ -38,14 +38,17 @@ interface MyTenant {
 }
 
 /** Después de tener sesión en Supabase: elige el box, baja los datos y arma la sesión de la app. */
-async function enterTenant(): Promise<Session> {
+async function enterTenant(preferredTenantId?: string): Promise<Session> {
   const client = sb();
   const { data: who } = await client.auth.getUser();
   const authUserId = who.user?.id;
   const { data, error } = await client.rpc("kf_my_tenants");
   if (error) fail("network");
   const mine = (data ?? []) as MyTenant[];
-  const t = mine.find((x) => x.status !== "suspended") ?? mine[0];
+  const t =
+    (preferredTenantId ? mine.find((x) => x.tenant_id === preferredTenantId) : undefined) ??
+    mine.find((x) => x.status !== "suspended") ??
+    mine[0];
   if (!t) {
     await client.auth.signOut();
     fail("no_tenant");
@@ -237,6 +240,35 @@ export async function cloudAcceptInvitation(input: {
   if (data.user && data.user.identities && data.user.identities.length === 0) fail("email_already_used");
   if (!data.session) fail("confirm_email");
   return enterTenant();
+}
+
+/**
+ * "Ya tengo cuenta": una cuenta que ya existe en Kinflow (por ejemplo, de una invitación
+ * anterior que nunca se terminó de usar) entra con su contraseña y se une al box de la invitación.
+ */
+export async function cloudJoinWithInvitation(input: { code: string; email: string; password: string; phone?: string }): Promise<Session> {
+  const client = sb();
+  const { error } = await client.auth.signInWithPassword({ email: input.email.trim(), password: input.password });
+  if (error) mapAuthError(error.message);
+  const { data, error: e2 } = await client.rpc("kf_join_with_invitation", {
+    p_code: input.code.trim().toUpperCase(),
+    p_phone: input.phone?.trim() || null,
+  });
+  if (e2) {
+    await client.auth.signOut();
+    const m = e2.message ?? "";
+    if (m.includes("KF_INVITATION_EMAIL")) {
+      fail("invalid_code", "Esta invitación es para otro email. Entra con el email al que te llegó la invitación.");
+    }
+    if (m.includes("KF_INVITATION_EXPIRED")) fail("code_expired", "La invitación ha caducado. Pídele al gimnasio que te la reenvíe.");
+    if (m.includes("KF_INVITATION_USED")) fail("invalid_code", "Esta invitación ya se usó. Pídele al gimnasio una nueva.");
+    if (m.includes("KF_INVITATION_NOT_FOUND")) fail("invalid_code", "No encontramos esta invitación.");
+    if (m.includes("KF_LIMIT")) {
+      fail("invalid_code", "El gimnasio llegó al límite de personas de su plan. Avísale para que lo revise.");
+    }
+    fail("network", "No se pudo usar la invitación. Inténtalo de nuevo en un rato.");
+  }
+  return enterTenant((data as string | null) ?? undefined);
 }
 
 export async function cloudRequestPasswordReset(email: string): Promise<void> {
