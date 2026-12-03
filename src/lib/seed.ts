@@ -25,6 +25,7 @@ import { usersRepoFor } from "./storage/repositories/users.repo";
 import { createInvitation } from "./services/invitations.service";
 import type { ClassTemplate, Exercise, MembershipPlan, PaymentMethod, PostType, Tenant, ThemeId, User, UserProfile, WodBlock } from "@/types";
 import { DEFAULT_MODULES } from "@/types";
+import { OLDSCHOOL_LOGO } from "./demoLogos";
 
 const SEEDED_KEY = buildKey(null, "seeded");
 const DEMO_CLEARED_KEY = buildKey(null, "demo_cleared");
@@ -456,7 +457,7 @@ const DEMO_OLDSCHOOL: DemoProfile = {
   name: "Old School Gym",
   placeWord: "gimnasio",
   brandColor: OS_CIRCUITO,
-  logo: "/demo/oldschool-logo.png",
+  logo: OLDSCHOOL_LOGO,
   themeId: "dark-carbon" as ThemeId,
   owner: { name: "Dolores", email: "dolores.os@kinflow.app" },
   coaches: [
