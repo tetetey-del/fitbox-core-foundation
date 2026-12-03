@@ -123,7 +123,6 @@ function ConfigPage() {
         }
       >
         <div className="grid grid-cols-1 gap-8 max-w-3xl">
-          <PlanSection />
           <section className="space-y-4 rounded-lg border border-border bg-card p-6">
             <div>
               <h2 className="text-base font-semibold">Datos del {t.place}</h2>
@@ -245,6 +244,8 @@ function ConfigPage() {
             </AlertDialog>
           </section>
 
+          {/* Plan de Kinflow y contacto de ayuda: al final, después de los ajustes del gimnasio. */}
+          <PlanSection />
         </div>
       </RoleGate>
     </AppLayout>
