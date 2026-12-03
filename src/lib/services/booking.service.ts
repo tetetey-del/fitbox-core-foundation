@@ -137,6 +137,8 @@ export function findSameActivityBookingOnDay(
 ): { session: ClassSession; activityName: string } | null {
   const session = classSessionsRepo.getById(sessionId);
   if (!session) return null;
+  // El gimnasio permite varias clases de la misma actividad el mismo día.
+  if (tenantsRepo.getById(session.tenantId)?.settings?.multipleBookingsPerDay) return null;
   const templates = new Map(classTemplatesRepo.list().map((t) => [t.id, t]));
   const tpl = templates.get(session.templateId);
   const sameDay = classSessionsRepo

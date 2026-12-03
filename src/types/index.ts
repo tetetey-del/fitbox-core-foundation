@@ -63,6 +63,8 @@ export interface TenantSettings {
    * 3 = hoy, mañana y pasado. 0 o vacío = sin límite.
    */
   bookingWindowDays?: number;
+  /** Si los socios pueden reservar más de una clase de la misma actividad el mismo día. Por defecto, no. */
+  multipleBookingsPerDay?: boolean;
   enabledModules?: TenantModules;
   /** Moneda en la que el box cobra. Por defecto, euros. */
   currency?: CurrencyCode;

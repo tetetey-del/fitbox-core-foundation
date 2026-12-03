@@ -69,6 +69,7 @@ function ConfigPage() {
     currentTenant?.settings?.cancellationWindowHours ?? 1,
   );
   const [bookingWindow, setBookingWindow] = useState(currentTenant?.settings?.bookingWindowDays ?? 0);
+  const [multiPerDay, setMultiPerDay] = useState(currentTenant?.settings?.multipleBookingsPerDay ?? false);
   const [placeWord, setPlaceWord] = useState<PlaceWord>(placeTerms(currentTenant).word);
   const t = useTerms();
   const [currency, setCurrency] = useState<CurrencyCode>(currentTenant?.settings?.currency ?? "EUR");
@@ -83,6 +84,7 @@ function ConfigPage() {
     setName(currentTenant.name);
     setCancellationWindow(currentTenant.settings?.cancellationWindowHours ?? 1);
     setBookingWindow(currentTenant.settings?.bookingWindowDays ?? 0);
+    setMultiPerDay(currentTenant.settings?.multipleBookingsPerDay ?? false);
     setCurrency(currentTenant.settings?.currency ?? "EUR");
     setWodVisibility(currentTenant.settings?.wodVisibility ?? "visible");
     setPlaceWord(placeTerms(currentTenant).word);
@@ -96,6 +98,7 @@ function ConfigPage() {
         ...currentTenant.settings,
         cancellationWindowHours: cancellationWindow,
         bookingWindowDays: Math.max(0, Math.floor(bookingWindow || 0)),
+        multipleBookingsPerDay: multiPerDay,
         currency,
         wodVisibility,
         placeWord,
@@ -159,6 +162,17 @@ function ConfigPage() {
                 <p className="text-xs text-muted-foreground">
                   Si un socio cancela con menos antelación, la clase se le descuenta igual.
                 </p>
+              </div>
+              <div className="flex items-start justify-between gap-4 rounded-md border border-border p-3">
+                <div className="space-y-1">
+                  <Label htmlFor="multi-per-day" className="text-sm">Más de una clase por día</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {multiPerDay
+                      ? "Los socios pueden reservar varias clases de la misma actividad el mismo día (por ejemplo, CrossFit a las 9 y a las 19)."
+                      : "Cada socio puede reservar una sola clase por actividad y día. Sí puede ir a actividades distintas el mismo día."}
+                  </p>
+                </div>
+                <Switch id="multi-per-day" checked={multiPerDay} onCheckedChange={setMultiPerDay} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
