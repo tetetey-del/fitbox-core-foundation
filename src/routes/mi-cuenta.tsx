@@ -5,6 +5,7 @@ import { Loader2, Award, LogOut, UserRound, IdCard, KeyRound, BellRing } from "l
 import { PushSettings } from "@/components/member/PushControls";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -294,10 +295,10 @@ function ChangePasswordCard({
       <SectionTitle icon={KeyRound}>Cambiar contraseña</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2">
         <FieldRow label="Contraseña actual">
-          <Input type="password" value={curr} onChange={(e) => setCurr(e.target.value)} required autoComplete="current-password" />
+          <PasswordInput value={curr} onChange={(e) => setCurr(e.target.value)} required autoComplete="current-password" />
         </FieldRow>
         <FieldRow label="Nueva contraseña">
-          <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} required autoComplete="new-password" />
+          <PasswordInput value={next} onChange={(e) => setNext(e.target.value)} required autoComplete="new-password" />
         </FieldRow>
       </div>
       <div className="flex justify-end">

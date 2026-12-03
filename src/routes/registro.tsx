@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
@@ -96,10 +97,10 @@ function RegisterPage() {
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="tu@email.com" />
         </Field>
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" placeholder="••••••••" />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" placeholder="••••••••" />
         </Field>
         <Field label="Repetir contraseña">
-          <Input type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} required autoComplete="new-password" placeholder="••••••••" />
+          <PasswordInput value={password2} onChange={(e) => setPassword2(e.target.value)} required autoComplete="new-password" placeholder="••••••••" />
         </Field>
         <label className="flex items-start gap-3 rounded-md border border-border p-3 text-xs leading-relaxed text-muted-foreground cursor-pointer">
           <Checkbox

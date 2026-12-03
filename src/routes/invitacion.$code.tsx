@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
@@ -278,7 +279,7 @@ function InvitationPage() {
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </Field>
           <Field label="Contraseña">
-            <Input type="password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <PasswordInput required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </Field>
           <div className="-mt-2 text-right text-xs">
             <Link to="/recuperar" className="text-muted-foreground hover:text-foreground">¿Olvidaste tu contraseña?</Link>
@@ -306,10 +307,10 @@ function InvitationPage() {
           </Field>
         )}
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
-          <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+          <PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </Field>
         <Field label="Repetir contraseña">
-          <Input type="password" required value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
+          <PasswordInput required value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
         </Field>
         {termsBox}
         {error && <ErrorBox>{error}</ErrorBox>}
