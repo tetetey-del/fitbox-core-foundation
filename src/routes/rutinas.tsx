@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/collapsible";
 import { useAuth } from "@/contexts/AuthContext";
 import { getActiveMembership, getPlan, hasPersonalTraining } from "@/lib/services/membership.service";
+import { membershipPlansRepo } from "@/lib/storage/repositories/membershipPlans.repo";
 import { useDataVersion, notifyDataChanged } from "@/lib/data-bus";
 import { useRequireModule } from "@/hooks/useRequireModule";
 import {
@@ -83,12 +84,12 @@ function StaffView() {
   const programs = programsRepo.list().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <Tabs defaultValue="programs">
-      <div className="flex items-center justify-between mb-4">
-        <TabsList>
-          <TabsTrigger value="programs">Programas</TabsTrigger>
-          <TabsTrigger value="assignments">Asignaciones</TabsTrigger>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="programs" className="flex-1 sm:flex-none">Programas</TabsTrigger>
+          <TabsTrigger value="assignments" className="flex-1 sm:flex-none">Asignaciones</TabsTrigger>
         </TabsList>
-        <Button onClick={() => setCreating(true)}>
+        <Button className="w-full sm:w-auto" onClick={() => setCreating(true)}>
           <Plus className="h-4 w-4 mr-2" strokeWidth={1.5} /> Nuevo programa
         </Button>
       </div>
@@ -124,21 +125,30 @@ function ProgramRow({ program, onEdit }: { program: Program; onEdit: () => void 
   const { tenantUsers, currentUser, currentTenant } = useAuth();
   const [assignOpen, setAssignOpen] = useState(false);
   const [pickedUser, setPickedUser] = useState<string>("");
-  const eligibleMembers = tenantUsers.filter((u) => u.role === "member" && hasPersonalTraining(u.id));
+  // Solo se asigna a socios cuyo plan incluye entreno personalizado; el resto se muestra
+  // deshabilitado, con su plan, para que se entienda por qué.
+  const members = tenantUsers.filter((u) => u.role === "member" && u.status !== "suspended");
+  const eligibleMembers = members.filter((u) => hasPersonalTraining(u.id));
+  const otherMembers = members.filter((u) => !hasPersonalTraining(u.id));
+  const plansWithPrograms = membershipPlansRepo.list().filter((p) => p.includesPrograms && p.active !== false).map((p) => p.name);
+  const planOfUser = (id: string) => {
+    const m = getActiveMembership(id);
+    return m ? getPlan(m.planId)?.name : undefined;
+  };
   const sessionsCount = listProgramSessions(program.id).length;
   const assignments = programAssignmentsRepo.query({ programId: program.id });
 
   return (
     <div className="rounded-lg border border-border bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="min-w-0">
           <h3 className="font-semibold">{program.title}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {program.weeks} semanas · {PROGRAM_LEVEL_LABEL[program.level]} · {sessionsCount} sesiones · {assignments.length} asignados
           </p>
           <p className="text-sm mt-2 text-muted-foreground">{program.description}</p>
         </div>
-        <div className="flex gap-1">
+        <div className="-ml-2 flex shrink-0 gap-1 sm:ml-0">
           <Button variant="ghost" size="sm" onClick={onEdit}>Editar</Button>
           <Button
             variant="ghost"
@@ -176,32 +186,52 @@ function ProgramRow({ program, onEdit }: { program: Program; onEdit: () => void 
             <DialogTitle>Asignar "{program.title}"</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div>
-              <Label>Socio</Label>
-              <Select value={pickedUser} onValueChange={setPickedUser}>
-                <SelectTrigger><SelectValue placeholder="Elige socio…" /></SelectTrigger>
-                <SelectContent>
-                  {eligibleMembers.map((u) => {
-                    const m = getActiveMembership(u.id);
-                    const planName = m ? getPlan(m.planId)?.name : undefined;
-                    return (
+            {eligibleMembers.length > 0 ? (
+              <div>
+                <Label>Socio</Label>
+                <Select value={pickedUser} onValueChange={setPickedUser}>
+                  <SelectTrigger><SelectValue placeholder="Elige socio…" /></SelectTrigger>
+                  <SelectContent>
+                    {eligibleMembers.map((u) => (
                       <SelectItem key={u.id} value={u.id}>
-                        {u.name}{planName ? ` · ${planName}` : ""}
+                        {u.name}{planOfUser(u.id) ? ` · ${planOfUser(u.id)}` : ""}
                       </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                {eligibleMembers.length === 0
-                  ? "Ningún socio tiene un plan con entreno personalizado. Actívalo en Configuración → Planes y precios."
-                  : `Solo aparecen los ${eligibleMembers.length} socios cuyo plan incluye entreno personalizado (al lado, su plan).`}
-              </p>
-            </div>
+                    ))}
+                    {otherMembers.map((u) => (
+                      <SelectItem key={u.id} value={u.id} disabled>
+                        {u.name} · {planOfUser(u.id) ?? "sin plan"} (sin rutinas)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Solo se puede asignar a socios cuyo plan incluye entreno personalizado.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+                <p className="font-medium">Ningún socio tiene un plan con rutinas</p>
+                {otherMembers.length > 0 && (
+                  <ul className="space-y-0.5 text-muted-foreground">
+                    {otherMembers.slice(0, 6).map((u) => (
+                      <li key={u.id}>· {u.name}: {planOfUser(u.id) ?? "sin plan"}</li>
+                    ))}
+                    {otherMembers.length > 6 && <li>· y {otherMembers.length - 6} más</li>}
+                  </ul>
+                )}
+                <p className="text-muted-foreground">
+                  {plansWithPrograms.length > 0
+                    ? `Para asignarle una rutina, cámbiale el plan a uno que la incluya (${plansWithPrograms.join(", ")}) desde su ficha en Socios.`
+                    : "Primero activa \"Incluye entreno personalizado\" en algún plan (Configuración → Planes y precios) y asígnaselo al socio."}
+                </p>
+              </div>
+            )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAssignOpen(false)}>Cancelar</Button>
-            <Button
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setAssignOpen(false)}>
+              {eligibleMembers.length > 0 ? "Cancelar" : "Cerrar"}
+            </Button>
+            {eligibleMembers.length > 0 && <Button
               disabled={!pickedUser}
               onClick={() => {
                 if (!currentTenant || !currentUser) return;
@@ -218,7 +248,7 @@ function ProgramRow({ program, onEdit }: { program: Program; onEdit: () => void 
               }}
             >
               Asignar
-            </Button>
+            </Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
