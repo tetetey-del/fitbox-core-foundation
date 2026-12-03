@@ -34,6 +34,9 @@ import type { MembershipUiStatus, User } from "@/types";
 import { MEMBERSHIP_UI_LABEL } from "@/types";
 import { usersRepo } from "@/lib/storage/repositories/users.repo";
 import { useAuth } from "@/contexts/AuthContext";
+import { Checkbox } from "@/components/ui/checkbox";
+import { buildInvitationLink, createInvitation } from "@/lib/services/invitations.service";
+import { isCloudSession } from "@/lib/cloud/bookings";
 import { limitReached } from "@/lib/plans";
 import { listLocations, locationName, userLocationId } from "@/lib/services/locations.service";
 import { UpgradeDialog } from "@/components/plan/UpgradeDialog";
@@ -54,6 +57,7 @@ import {
   InviteButton,
   InviteMemberDialog,
   PendingInvitations,
+  whatsappInviteUrl,
 } from "@/components/socios/InvitationsSection";
 import { UserAvatar } from "@/components/members/UserAvatar";
 
@@ -238,8 +242,10 @@ function NewMemberDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
-  const { currentTenant } = useAuth();
+  const { currentTenant, session } = useAuth();
   const [name, setName] = useState("");
+  // Por defecto también se le manda la invitación para que pueda entrar a la app.
+  const [invite, setInvite] = useState(true);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -250,6 +256,7 @@ function NewMemberDialog({
       setPhone("");
       setEmail("");
       setBirthDate("");
+      setInvite(true);
     }
   }, [open]);
 
@@ -266,9 +273,28 @@ function NewMemberDialog({
       role: "member",
       profile: { phone: phone.trim(), birthDate: birthDate || undefined },
     });
-    toast.success("Socio creado", {
-      description: "El resto de sus datos (DNI, dirección, contacto de emergencia) los completa el socio desde su cuenta.",
-    });
+    if (invite && session) {
+      // Al aceptar, la invitación se une a esta misma ficha (mismo email).
+      const inv = createInvitation({
+        tenantId: currentTenant.id,
+        invitedBy: session.userId,
+        role: "member",
+        email: email.trim(),
+        phone: phone.trim(),
+      });
+      const wa = whatsappInviteUrl(currentTenant.name, buildInvitationLink(inv.code), phone.trim(), currentTenant.settings?.currency);
+      toast.success("Socio creado e invitado a la app", {
+        description: isCloudSession()
+          ? `Le llega la invitación por email a ${email.trim()}. Al entrar completa su DNI, dirección y contacto de emergencia.`
+          : "Comparte la invitación para que entre a la app y complete el resto de sus datos.",
+        action: { label: "WhatsApp", onClick: () => window.open(wa, "_blank", "noopener") },
+        duration: 10000,
+      });
+    } else {
+      toast.success("Socio creado", {
+        description: "Todavía no puede entrar a la app. Cuando quieras, invítalo desde Invitar con este mismo email.",
+      });
+    }
     notifyDataChanged();
     onOpenChange(false);
   };
@@ -296,6 +322,15 @@ function NewMemberDialog({
             <Label className="text-xs text-muted-foreground">Fecha de nacimiento</Label>
             <Input type="date" value={birthDate} max={todayKey()} onChange={(e) => setBirthDate(e.target.value)} />
           </div>
+          <label className="flex items-start gap-3 rounded-md border border-border p-3 text-sm cursor-pointer sm:col-span-2">
+            <Checkbox checked={invite} onCheckedChange={(v) => setInvite(v === true)} className="mt-0.5" />
+            <span>
+              Invitarlo a la app
+              <span className="block text-xs text-muted-foreground">
+                Le llega un enlace para crear su cuenta y reservar clases. Si no lo marcas, solo queda la ficha en tu lista.
+              </span>
+            </span>
+          </label>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             Si no sabes la fecha de nacimiento, déjala vacía: al entrar, la app le pide al socio que la complete junto con su DNI, dirección y contacto de emergencia.
           </p>
