@@ -146,7 +146,7 @@ function chiaMemberDefs(): ChiaMemberDef[] {
   const rnd = seededRandom(1987);
   const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
   const extra: ChiaMemberDef[] = [];
-  for (let i = 0; i < EXTRA_MEMBERS; i++) {
+  for (let i = 0; i < (P.extraMembers ?? EXTRA_MEMBERS); i++) {
     const first = P.firstNames[i % P.firstNames.length];
     const last = P.lastNames[(i * 7 + 3) % P.lastNames.length];
     const plan = pick(P.planMix ?? PLAN_MIX);
@@ -196,10 +196,18 @@ interface DemoProfile {
   idDoc: (i: number) => string;
   posts: DemoPost[];
   shop: DemoProduct[];
-  challenges: { attendance: { title: string; description: string }; fran: { title: string; description: string } };
+  challenges: { attendance: { title: string; description: string; goal?: number; badge?: string }; fran?: { title: string; description: string } };
+  /** Entrenos del día propios (si no, la biblioteca de WODs de la demo). */
+  wods?: WodSeedDef[];
+  /** Rutina personalizada de ejemplo y a cuántas socias se asigna (si no, "Fuerza básica 4 semanas"). */
+  program?: { title: string; description: string; weeks: number; level: "iniciacion" | "intermedio" | "avanzado"; sessions: { day: number; title: string; blocks: (w: number) => WodBlock[] }[]; assignTo: number };
+  /** Textos de los avisos de ejemplo (entreno publicado y clase de la lista de espera). */
+  notice?: { wodTitle: string; className: string };
   /** Horarios y planes para los socios generados (si no, los de España). */
   classTimes?: string[];
   planMix?: string[];
+  /** Cuántos socios generados además de los con nombre (por defecto, 58). */
+  extraMembers?: number;
   /** Plantillas y horario propios del box (si no, el horario estándar de la demo). */
   templates?: DemoTemplate[];
   weekday?: (d: number) => DemoSlot[];
@@ -438,8 +446,184 @@ const DEMO_BORA: DemoProfile = {
   ],
 };
 
-/** Perfiles de demo por clave (para las páginas /demo, /demo/ar y /demo/bora). */
-export type DemoKey = "es" | "ar" | "bora";
+// ---- Demo personalizada para Old School Gym (Alcúdia, Mallorca): sus horarios, el Reto 6 semanas y su logo. ----
+// Gimnasio pequeño de barrio, la mayoría alumnas. Horarios reales; qué clase va en cada hora y los precios son
+// orientativos (se cambian en Configuración en un minuto).
+
+const OS_CIRCUITO = "#F5C518";
+const DEMO_OLDSCHOOL: DemoProfile = {
+  ...DEMO_ES,
+  name: "Old School Gym",
+  placeWord: "gimnasio",
+  brandColor: OS_CIRCUITO,
+  logo: "/demo/oldschool-logo.png",
+  themeId: "dark-carbon" as ThemeId,
+  owner: { name: "Dolores", email: "dolores.os@kinflow.app" },
+  coaches: [
+    { key: "toni", name: "Toni", email: "toni.os@kinflow.app" },
+    { key: "neus", name: "Neus", email: "neus.os@kinflow.app" },
+  ],
+  plans: [
+    { key: "prueba", name: "Clase de prueba", price: 0, type: "credits", credits: 1, perWeek: 1, once: true },
+    { key: "suelta", name: "Clase suelta", price: 12, type: "credits", credits: 1, perWeek: 1 },
+    { key: "2dias", name: "2 días por semana", price: 45, type: "credits", credits: 8, perWeek: 2 },
+    { key: "3dias", name: "3 días por semana", price: 55, type: "credits", credits: 12, perWeek: 3 },
+    { key: "libre", name: "Libre", price: 65, type: "unlimited", perWeek: 5 },
+    { key: "reto", name: "Reto 6 semanas", price: 99, type: "unlimited", perWeek: 4, programs: true },
+  ],
+  // La primera es la cuenta de demo de alumna: su cuota vence en 2 o 3 días (se ve el cartel al entrar).
+  // Algunas ya tienen la cuota vencida y otras vencen esta semana, para ver los recordatorios.
+  members: [
+    { name: "Sofía Martínez", email: "sofia.os@kinflow.app", plan: "3dias", times: ["18:00", "09:15"], startedDaysAgo: 28, method: "transferencia" },
+    { name: "Marga Pons", email: "marga.os@kinflow.app", plan: "reto", times: ["09:15", "10:15"], startedDaysAgo: 12, method: "efectivo" },
+    { name: "Laura López", email: "laura.os@kinflow.app", plan: "2dias", times: ["17:00", "18:00"], startedDaysAgo: 34, method: "efectivo" },
+    { name: "Catalina Ferrer", email: "catalina.os@kinflow.app", plan: "libre", times: ["09:15", "18:00"], startedDaysAgo: 20, method: "tarjeta" },
+    { name: "Carmen Fernández", email: "carmen.os@kinflow.app", plan: "3dias", times: ["10:15", "09:15"], startedDaysAgo: 38, method: "transferencia" },
+    { name: "Toni Ramis", email: "toniramis.os@kinflow.app", plan: "libre", times: ["19:00", "18:00"], startedDaysAgo: 9, method: "tarjeta" },
+    { name: "Lucía Serra", email: "lucia.os@kinflow.app", plan: "reto", times: ["18:00", "19:00"], startedDaysAgo: 5, method: "transferencia" },
+    { name: "Aina Bauzà", email: "aina.os@kinflow.app", plan: "2dias", times: ["09:15", "10:15"], startedDaysAgo: 29, method: "efectivo" },
+    { name: "Irene Pons", email: "irene.os@kinflow.app", plan: "3dias", times: ["17:00", "18:00"], startedDaysAgo: 2, method: "transferencia" },
+    { name: "Neus Vidal", email: "neusvidal.os@kinflow.app", plan: "libre", times: ["18:00", "19:00"], startedDaysAgo: 41, method: "efectivo" },
+    { name: "Marina Castro", email: "marina.os@kinflow.app", plan: "3dias", times: ["09:15", "17:00"], startedDaysAgo: 27, method: "efectivo" },
+    { name: "Pilar Rosselló", email: "pilar.os@kinflow.app", plan: "reto", times: ["10:15", "09:15"], startedDaysAgo: 18, method: "tarjeta" },
+    { name: "Rocío Mas", email: "rocio.os@kinflow.app", plan: "prueba", times: ["18:00"], startedDaysAgo: 1, method: "efectivo", joinedDaysAgo: 1 },
+    { name: "Elena Bosch", email: "elena.os@kinflow.app", plan: "suelta", times: ["09:15"], startedDaysAgo: 3, method: "efectivo", joinedDaysAgo: 3 },
+  ],
+  firstNames: ["Julia", "Margalida", "Carolina", "Antonia", "Elena", "Paula", "Nuria", "Francisca", "Andrea", "María", "Cristina", "Joana", "Silvia", "Xisca", "Victoria", "Raquel", "Patricia", "Miguel", "Alba", "Eva", "Carla", "Pedro", "Beatriz", "Marta", "Noelia", "Isabel", "Lorena", "Rosa", "Sandra", "Jaume"],
+  lastNames: DEMO_ES.lastNames,
+  streets: ["C/ Llebeig", "C/ Gregal", "C/ Mestral", "Av. Tucà", "C/ Major", "Passeig Marítim", "C/ Xaloc", "C/ Ponent"],
+  city: "Alcúdia",
+  classTimes: ["09:15", "09:15", "10:15", "17:00", "18:00", "18:00", "18:00", "19:00"],
+  extraMembers: 26,
+  planMix: ["2dias", "2dias", "3dias", "3dias", "3dias", "3dias", "libre", "libre", "reto", "reto"],
+  posts: [
+    { type: "aviso", title: "¡Bienvenidas a la app de Old School!", content: "Desde ahora reservas tus clases, ves el entreno del día y tu cuota desde aquí. Instálala en el móvil: menú del navegador → Añadir a pantalla de inicio. ¡Nos vemos en el gimnasio!", pinned: true, daysAgo: 0 },
+    { type: "aviso", title: "Nuevo Reto 6 semanas 💪", content: "Empezamos grupo nuevo el lunes: entrenos sencillos y eficaces, plan de comida y seguimiento personalizado. Plazas limitadas, pregúntanos en el gimnasio o por WhatsApp.", pinned: true, daysAgo: 1 },
+    { type: "aviso", title: "Horario de Navidad", content: "Los días 24 y 31 solo hay clase a las 9:15. El 25 y el 1 cerramos. El resto, horario de siempre.", daysAgo: 3 },
+    { type: "consejo", title: "Movilidad: 10 minutos para tu espalda", content: "1) 2 min de gato-camello. 2) 2 min de 90/90 de cadera. 3) 2 min de sentadilla profunda con apoyo. 4) 2 min de apertura torácica. 5) 2 min de estiramiento de isquios. Hazlo antes de cada clase.", daysAgo: 5 },
+    { type: "receta", title: "Desayuno del reto", content: "Yogur natural, un puñado de frutos rojos, 2 cucharadas de avena y canela. Rápido, saciante y con proteína para empezar el día.", daysAgo: 8 },
+  ],
+  shop: [
+    { name: "Camiseta Old School", description: "Camiseta negra con el logo, tallas S a XL.", price: 20, category: "ropa", stock: 25 },
+    { name: "Vendas de boxeo", description: "Par de vendas de 3,5 m.", price: 8, category: "accesorios", stock: 20 },
+    { name: "Guantes de boxeo", description: "Guantes de 10 y 12 oz.", price: 35, category: "accesorios", stock: 8 },
+    { name: "Proteína whey 1 kg", description: "Sabor chocolate.", price: 35, category: "suplementacion", stock: 10 },
+    { name: "Botella 750 ml", description: "Botella de acero inoxidable.", price: 15, category: "accesorios", stock: 8 },
+    { name: "Sudadera Old School", description: "Sudadera negra con logo bordado.", price: 40, category: "ropa", stock: 12 },
+  ],
+  challenges: {
+    attendance: { title: "Diciembre sin excusas: 12 clases", description: "Ven 12 veces durante el reto y llévate la insignia.", goal: 12, badge: "🔥" },
+  },
+  templates: [
+    { key: "circuito", name: "Circuito", type: "funcional", durationMinutes: 55, defaultCapacity: 14, color: OS_CIRCUITO, coach: 0 },
+    { key: "fuerza", name: "Fuerza", type: "halterofilia", durationMinutes: 55, defaultCapacity: 12, color: "#F97316", coach: 0 },
+    { key: "funcional", name: "Funcional", type: "funcional", durationMinutes: 55, defaultCapacity: 14, color: "#A3E635", coach: 1 },
+  ],
+  // Horario real de Old School (qué clase va en cada hora es orientativo).
+  weekday: (d) => {
+    if (d === 0 || d === 2)
+      return [
+        { time: "09:15", tpl: "circuito", coach: 0 },
+        { time: "17:00", tpl: "funcional", coach: 1 },
+        { time: "18:00", tpl: "circuito", coach: 1 },
+      ];
+    if (d === 1 || d === 3)
+      return [
+        { time: "09:15", tpl: "fuerza", coach: 0 },
+        { time: "10:15", tpl: "circuito", coach: 0 },
+        { time: "18:00", tpl: "fuerza", coach: 1 },
+        { time: "19:00", tpl: "circuito", coach: 1 },
+      ];
+    return [
+      { time: "09:15", tpl: "funcional", coach: 0 },
+      { time: "10:15", tpl: "circuito", coach: 0 },
+      { time: "18:00", tpl: "funcional", coach: 1 },
+    ];
+  },
+  saturday: [],
+  wods: [
+    {
+      title: "Circuito full body",
+      blocks: [
+        { type: "calentamiento", content: "5 min de bici suave + 2 rondas: 10 sentadillas, 10 puentes de glúteo, 10 círculos de brazos" },
+        { type: "metcon", content: "4 vueltas, 40 s de trabajo y 20 s de descanso: sentadilla con kettlebell, remo con mancuerna, zancadas, flexiones (en rodillas si hace falta), plancha, comba" },
+        { type: "accesorio", content: "Estiramientos 5 min: isquios, glúteo y espalda" },
+      ],
+    },
+    {
+      title: "Fuerza: tren inferior",
+      blocks: [
+        { type: "calentamiento", content: "3 rondas: 10 sentadillas goblet ligeras + 10 peso muerto rumano con mancuernas + 10 monster walks con banda" },
+        { type: "fuerza", content: "Sentadilla goblet 4x8 y peso muerto con kettlebell 4x10. Descanso 90 s. Sube el peso si las últimas 2 repeticiones salen fáciles" },
+        { type: "accesorio", content: "3x12 hip thrust + 3x30 s plancha lateral por lado" },
+      ],
+    },
+    {
+      title: "Funcional por parejas",
+      blocks: [
+        { type: "calentamiento", content: "Movilidad articular 5 min + 2 rondas de 10 jumping jacks y 10 mountain climbers" },
+        { type: "metcon", content: "AMRAP 20 min por parejas (una trabaja, otra descansa): 10 kettlebell swings, 10 wall balls, 200 m de remo" },
+        { type: "accesorio", content: "Core: 3x15 crunch inverso + 3x20 s hollow" },
+      ],
+    },
+    {
+      title: "Circuito quema grasa",
+      blocks: [
+        { type: "calentamiento", content: "Comba 3 min + 2 rondas de 10 sentadillas y 10 flexiones" },
+        { type: "metcon", content: "3 vueltas de 6 estaciones, 45 s cada una: burpees, step-up al cajón, swing, remo en máquina, battle rope, plancha con toque de hombro" },
+        { type: "accesorio", content: "Vuelta a la calma: 5 min de estiramientos" },
+      ],
+    },
+    {
+      title: "Fuerza: tren superior",
+      blocks: [
+        { type: "calentamiento", content: "3 rondas: 10 dislocaciones con banda + 10 remos con banda + 5 flexiones" },
+        { type: "fuerza", content: "Press de hombro con mancuernas 4x8 y remo con mancuerna 4x10 por lado. Descanso 90 s" },
+        { type: "accesorio", content: "3x12 curl de bíceps + 3x12 fondos de tríceps en banco" },
+      ],
+    },
+  ],
+  program: {
+    title: "Reto 6 semanas",
+    description: "Tu plan personalizado: 3 entrenos por semana, sube un poco cada semana. Marca cada sesión cuando la hagas.",
+    weeks: 6,
+    level: "iniciacion",
+    sessions: [
+      {
+        day: 1,
+        title: "Piernas y glúteo",
+        blocks: (w) => [
+          { type: "calentamiento", content: "5 min de bici + 2 rondas de 10 puentes de glúteo y 10 sentadillas" },
+          { type: "fuerza", content: `Sentadilla goblet ${w < 3 ? "3x10" : w < 5 ? "4x10" : "4x12"} + hip thrust ${w < 3 ? "3x12" : "4x12"}` },
+          { type: "metcon", content: `${w < 4 ? "3" : "4"} vueltas: 12 zancadas, 15 swings, 30 s de comba` },
+        ],
+      },
+      {
+        day: 3,
+        title: "Tren superior y core",
+        blocks: (w) => [
+          { type: "calentamiento", content: "2 rondas: 10 dislocaciones con banda, 10 remos con banda, 20 s de plancha" },
+          { type: "fuerza", content: `Remo con mancuerna ${w < 3 ? "3x10" : "4x10"} por lado + press de hombro ${w < 3 ? "3x10" : "4x10"}` },
+          { type: "accesorio", content: `Core: ${w < 4 ? "3" : "4"} rondas de 30 s de plancha + 15 crunch inverso` },
+        ],
+      },
+      {
+        day: 5,
+        title: "Circuito quema grasa",
+        blocks: (w) => [
+          { type: "calentamiento", content: "Comba 3 min + movilidad 5 min" },
+          { type: "metcon", content: `${w < 3 ? "3" : w < 5 ? "4" : "5"} vueltas, 40 s trabajo / 20 s descanso: burpees, step-up, swing, remo, mountain climbers` },
+          { type: "accesorio", content: "Estiramientos 5 min" },
+        ],
+      },
+    ],
+    assignTo: 3,
+  },
+  notice: { wodTitle: "Circuito full body", className: "Circuito" },
+};
+
+/** Perfiles de demo por clave (para las páginas /demo, /demo/ar, /demo/bora y /demo/oldschool). */
+export type DemoKey = "es" | "ar" | "bora" | "oldschool";
 
 /** Perfil de la demo que se está armando (España por defecto). */
 let P: DemoProfile = DEMO_ES;
@@ -583,7 +767,7 @@ function seedDemoTenant(profile: DemoProfile, demoHash: string): void {
 export async function ensureDemoProfileReady(key: DemoKey): Promise<void> {
   await ensureDemoReady();
   if (key === "es") return;
-  seedDemoTenant(key === "ar" ? DEMO_AR : DEMO_BORA, await hashPassword("demo1234"));
+  seedDemoTenant(key === "ar" ? DEMO_AR : key === "bora" ? DEMO_BORA : DEMO_OLDSCHOOL, await hashPassword("demo1234"));
   notifyDataChanged();
 }
 
@@ -1010,7 +1194,8 @@ function seedWodsFor({ tenant, users }: SeedResult) {
   // 14 días: ayer y 13 días hacia adelante (para que "hoy" tenga WOD)
   for (let i = -1; i < 13; i++) {
     const d = addDays(today, i);
-    const def = WOD_LIBRARY[(i + 1) % WOD_LIBRARY.length];
+    const lib = P.wods ?? WOD_LIBRARY;
+    const def = lib[(i + 1) % lib.length];
     seedWod(tenant.id, admin.id, {
       date: toDateKey(d),
       title: def.title,
@@ -1039,13 +1224,14 @@ function seedNotificationsFor({ tenant, members }: SeedResult) {
     repo.replaceAll(repo.list().map((x) => (x.id === n.id ? { ...x, createdAt: iso } : x)));
   };
   if (ana) {
-    mk(ana.id, "new_post", `Nuevo ${wodWord === "WOD" ? "WOD" : "entreno"} publicado`, `Fran · ${wodWord === "WOD" ? "WOD del día" : "Entreno del día"}`, "/feed", 45);
-    mk(ana.id, "membership_expiring", "Tu plan vence pronto", "Tu plan de 12 clases vence en 6 días.", "/dashboard", 60 * 6);
-    mk(ana.id, "waitlist_promoted", "¡Saliste de la lista de espera!", "CrossFit · mañana a las 19:00", "/reservas", 60 * 26, true);
+    mk(ana.id, "new_post", `Nuevo ${wodWord === "WOD" ? "WOD" : "entreno"} publicado`, `${P.notice?.wodTitle ?? "Fran"} · ${wodWord === "WOD" ? "WOD del día" : "Entreno del día"}`, "/feed", 45);
+    // Perfiles con aviso propio: el recordatorio de cuota lo genera la app (scanExpiringMembershipsForTenant).
+    if (!P.notice) mk(ana.id, "membership_expiring", "Tu plan vence pronto", "Tu plan de 12 clases vence en 6 días.", "/dashboard", 60 * 6);
+    mk(ana.id, "waitlist_promoted", "¡Saliste de la lista de espera!", `${P.notice?.className ?? "CrossFit"} · mañana a las 19:00`, "/reservas", 60 * 26, true);
   }
   if (diego) {
-    mk(diego.id, "new_post", `Nuevo ${wodWord === "WOD" ? "WOD" : "entreno"} publicado`, `Fran · ${wodWord === "WOD" ? "WOD del día" : "Entreno del día"}`, "/feed", 30);
-    mk(diego.id, "session_cancelled", "Clase cancelada", "Se canceló el CrossFit del jueves a las 07:00.", "/reservas", 60 * 12);
+    mk(diego.id, "new_post", `Nuevo ${wodWord === "WOD" ? "WOD" : "entreno"} publicado`, `${P.notice?.wodTitle ?? "Fran"} · ${wodWord === "WOD" ? "WOD del día" : "Entreno del día"}`, "/feed", 30);
+    mk(diego.id, "session_cancelled", "Clase cancelada", `Se canceló el ${P.notice?.className ?? "CrossFit"} del jueves a las ${P.notice ? "18:00" : "07:00"}.`, "/reservas", 60 * 12);
   }
 }
 
@@ -1076,14 +1262,14 @@ function seedChallengesFor({ tenant, members }: SeedResult) {
     title: P.challenges.attendance.title,
     description: P.challenges.attendance.description,
     type: "attendance",
-    goal: 12,
+    goal: P.challenges.attendance.goal ?? 12,
     startDate: start,
     endDate: end,
     status: "active",
-    badge: "🏋️",
+    badge: P.challenges.attendance.badge ?? "🏋️",
   });
-  const fran = exRepo.list().find((e) => e.name === "Fran");
-  if (fran) {
+  const fran = P.challenges.fran ? exRepo.list().find((e) => e.name === "Fran") : undefined;
+  if (fran && P.challenges.fran) {
     const c2 = chRepo.create({
       tenantId: tenant.id,
       title: P.challenges.fran.title,
@@ -1105,6 +1291,10 @@ function seedChallengesFor({ tenant, members }: SeedResult) {
 function seedProgramsFor({ tenant, users }: SeedResult) {
   const owner = users.find((u) => u.role === "admin") ?? users[0];
   if (!owner) return;
+  if (P.program) {
+    seedCustomProgram(tenant.id, owner.id, users, P.program);
+    return;
+  }
   const prog = programsRepoFor(tenant.id).create({
     tenantId: tenant.id,
     title: "Fuerza básica 4 semanas",
@@ -1161,6 +1351,41 @@ function seedProgramsFor({ tenant, users }: SeedResult) {
       });
     }
   }
+}
+
+/** Rutina propia del perfil (ej. el Reto 6 semanas de Old School), asignada a las primeras socias cuyo plan la incluye. */
+function seedCustomProgram(tenantId: string, ownerId: string, users: User[], def: NonNullable<DemoProfile["program"]>) {
+  const prog = programsRepoFor(tenantId).create({
+    tenantId,
+    title: def.title,
+    description: def.description,
+    weeks: def.weeks,
+    level: def.level,
+    createdBy: ownerId,
+  });
+  const sessionsRepo = programSessionsRepoFor(tenantId);
+  for (let w = 1; w <= def.weeks; w++) {
+    for (const s of def.sessions) {
+      sessionsRepo.create({ tenantId, programId: prog.id, weekNumber: w, dayNumber: s.day, title: s.title, blocks: s.blocks(w) });
+    }
+  }
+  const withPrograms = new Set(membershipPlansRepoFor(tenantId).list().filter((p) => p.includesPrograms).map((p) => p.id));
+  const eligible = new Set(
+    membershipsRepoFor(tenantId).list().filter((m) => m.status === "active" && withPrograms.has(m.planId)).map((m) => m.userId),
+  );
+  const members = users.filter((u) => u.role === "member" && eligible.has(u.id)).slice(0, def.assignTo);
+  const ordered = sessionsRepoFor_seed_helper(tenantId, prog.id);
+  members.forEach((m, i) => {
+    const assignment = programAssignmentsRepoFor(tenantId).create({
+      tenantId, programId: prog.id, userId: m.id, assignedBy: ownerId,
+      startDate: toDateKey(addDays(new Date(), -(14 - i * 4))), status: "active",
+    });
+    for (const s of ordered.slice(0, Math.max(1, 6 - i * 2))) {
+      programProgressRepoFor(tenantId).create({
+        tenantId, assignmentId: assignment.id, programSessionId: s.id, completedAt: new Date().toISOString(),
+      });
+    }
+  });
 }
 
 function sessionsRepoFor_seed_helper(tenantId: string, programId: string) {

@@ -34,9 +34,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
     if (session?.cloud) registerServiceWorker();
   }, [session?.cloud]);
 
+  // Recordatorios de cuota: en la demo los genera la app; en los boxes reales, el servidor.
   useEffect(() => {
-    if (currentTenant?.id) scanExpiringMembershipsForTenant(currentTenant.id);
-  }, [currentTenant?.id]);
+    if (currentTenant?.id && !session?.cloud && scanExpiringMembershipsForTenant(currentTenant.id) > 0) notifyDataChanged();
+  }, [currentTenant?.id, session?.cloud]);
 
   // Staff: deja puestos los WODs del ciclo de programación de las próximas semanas.
   useEffect(() => {

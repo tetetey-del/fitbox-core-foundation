@@ -13,6 +13,8 @@ import { tenantsRepo } from "@/lib/storage/repositories/tenants.repo";
 import { hoursBetween, sessionStart, formatDate, formatLongDay, addDays, toDateKey } from "@/lib/date";
 import { consumeCredit, inspectCredits, refundCredit } from "./membership.service";
 import { notify } from "./notifications.service";
+import { getFeeDue, shortDate } from "./fees.service";
+import { currentTerms } from "@/lib/placeTerms";
 
 import { DEFAULT_CANCELLATION_HOURS } from "@/lib/constants";
 
@@ -189,6 +191,10 @@ export function bookSession(
   if (!opts.bypassCredits) {
     const check = inspectCredits(userId);
     if (!check.hasMembership) {
+      const due = getFeeDue(userId);
+      if (due?.state === "expired") {
+        return { ok: false, reason: `Tu cuota venció el ${shortDate(due.endDate)}. Renuévala en el ${currentTerms().place} para volver a reservar.` };
+      }
       return { ok: false, reason: "Sin membresía activa" };
     }
     if (check.needsCredit && !check.hasCredits) {

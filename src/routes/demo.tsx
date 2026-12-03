@@ -14,7 +14,7 @@ export const Route = createFileRoute("/demo")({
 
 const DEMO_PASSWORD = "demo1234";
 
-type Country = "es" | "ar" | "bora";
+type Country = "es" | "ar" | "bora" | "oldschool";
 
 interface DemoRole {
   id: string;
@@ -40,6 +40,11 @@ const ROLES: Record<Country, DemoRole[]> = {
     { id: "owner", email: "pau.bora@kinflow.app", title: "Como dueña del box", desc: "Panel, alumnos y cuotas, clases y WOD, pagos, tienda y configuración.", icon: Store, to: "/dashboard" },
     { id: "coach", email: "nico.bora@kinflow.app", title: "Como coach", desc: "Clases del día, check-in, notas de cada alumno y marcas.", icon: Dumbbell, to: "/dashboard" },
     { id: "member", email: "sofi.bora@kinflow.app", title: "Como alumno", desc: "La app que usarían tus alumnos en el celu: reservas, WOD, cuota y marcas.", icon: Smartphone, to: "/feed" },
+  ],
+  oldschool: [
+    { id: "owner", email: "dolores.os@kinflow.app", title: "Como dueña del gimnasio", desc: "Alumnas y cuotas (con recordatorio automático), clases, entreno del día, el Reto 6 semanas y pagos.", icon: Store, to: "/dashboard" },
+    { id: "coach", email: "toni.os@kinflow.app", title: "Como entrenador", desc: "Clases del día, asistencia y notas de cada alumna.", icon: Dumbbell, to: "/dashboard" },
+    { id: "member", email: "sofia.os@kinflow.app", title: "Como alumna", desc: "La app que usarían tus alumnas en el móvil: reservas, entreno del día, su cuota y su plan.", icon: Smartphone, to: "/feed" },
   ],
 };
 
@@ -67,6 +72,14 @@ const TEXTS: Record<Country, { title: string; subtitle: string; note: string; as
     ask: "¿Te gusta?",
     cta: "Creá tu box",
     error: "No se pudo abrir la demo. Recargá la página y probá de nuevo.",
+  },
+  oldschool: {
+    title: "Old School Gym en Kinflow",
+    subtitle: "Así se vería la app de Old School: tus horarios, tus alumnas, sus cuotas y el Reto 6 semanas. Entra con un toque, sin crear cuenta.",
+    note: "Es una demo: las alumnas y los datos son de ejemplo y se guardan solo en este navegador.",
+    ask: "¿Te gusta?",
+    cta: "Crea tu gimnasio",
+    error: "No se pudo abrir la demo. Recarga la página e inténtalo de nuevo.",
   },
 };
 

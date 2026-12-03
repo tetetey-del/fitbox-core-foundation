@@ -32,6 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { MemberHero } from "@/components/member/MemberHero";
+import { FeeBanner } from "@/components/member/FeeBanner";
 import { currentTerms } from "@/lib/placeTerms";
 
 export const POST_ICONS = {
@@ -85,6 +86,7 @@ function FeedPage() {
 
   return (
     <AppLayout>
+      <FeeBanner />
       <MemberHero />
       <PageHeader
         title={isStaff ? "Feed" : `Novedades del ${currentTerms().place}`}

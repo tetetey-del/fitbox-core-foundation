@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
+import { FeeBanner } from "@/components/member/FeeBanner";
 import { hasMultipleLocations, inLocation, listLocations, locationName, sessionLocationId, userLocationId } from "@/lib/services/locations.service";
 import { WeekNavigator } from "@/components/classes/WeekNavigator";
 import { SessionCard } from "@/components/classes/SessionCard";
@@ -309,6 +310,8 @@ function ReservasPage() {
         title="Reservas"
         description="Calendario semanal de clases. Reserva, cancela o gestiona asistentes."
       />
+
+      <FeeBanner />
 
       {!isStaff && currentUser && (
         <MyUpcomingClasses
