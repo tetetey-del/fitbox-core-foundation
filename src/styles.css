@@ -94,6 +94,23 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+
+  /* iPhone (Safari) dibuja fecha y hora con su propio ancho y alto: se salían de su
+     columna y pisaban al campo de al lado. Así respetan el ancho y la altura del resto. */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+    min-height: 1.25rem;
+  }
 }
 
 @keyframes fb-gradient-shift {
