@@ -9,7 +9,7 @@ import { AuthError } from "@/lib/services/auth.service";
 import { acceptInvitation, resolveInvitation } from "@/lib/services/invitations.service";
 import { AuthShell, ErrorBox, Field } from "./login";
 import { cloudEnabled } from "@/lib/cloud/client";
-import { cloudAcceptInvitation, cloudGetInvitation } from "@/lib/cloud/auth";
+import { cloudAcceptInvitation, cloudGetInvitation, cloudJoinWithInvitation } from "@/lib/cloud/auth";
 import { saveBoxBrand } from "@/lib/boxBrand";
 import { sessionStore } from "@/lib/storage/session";
 
@@ -91,6 +91,8 @@ function InvitationPage() {
   const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "new": crea su cuenta. "existing": ya tiene cuenta en Kinflow y se une con su contraseña.
+  const [mode, setMode] = useState<"new" | "existing">("new");
 
   if (resolved === undefined) {
     return (
@@ -179,22 +181,77 @@ function InvitationPage() {
             setSentTo(email.trim());
             return;
           }
+          if (err instanceof AuthError && err.code === "email_already_used") {
+            setMode("existing");
+            setPassword("");
+            setPassword2("");
+            setError("Ya tienes una cuenta en Kinflow con ese email. Entra con tu contraseña para unirte.");
+            return;
+          }
           throw err;
         }
         sessionStore.write(session);
       } else {
         session = (await acceptInvitation({ code, name, email, password, phone })).session;
       }
-      _setSession(session);
-      navigate({
-        to: resolved.invitation.role === "member" ? "/onboarding/member" : "/dashboard",
-      });
+      goIn(session);
     } catch (err) {
       setError(err instanceof AuthError ? err.message : err instanceof Error ? err.message : "No se pudo aceptar la invitación");
     } finally {
       setLoading(false);
     }
   };
+
+  const goIn = (session: Parameters<typeof _setSession>[0]) => {
+    _setSession(session);
+    navigate({
+      to: resolved.invitation.role === "member" ? "/onboarding/member" : "/dashboard",
+    });
+  };
+
+  const submitExisting = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!accepted) {
+      setError("Para unirte tienes que aceptar los términos y la política de privacidad.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const session = await cloudJoinWithInvitation({ code, email, password, phone });
+      sessionStore.write(session);
+      goIn(session);
+    } catch (err) {
+      setError(err instanceof AuthError ? err.message : err instanceof Error ? err.message : "No se pudo usar la invitación");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (m: "new" | "existing") => {
+    setMode(m);
+    setError(null);
+    setPassword("");
+    setPassword2("");
+  };
+
+  const termsBox = (
+    <label className="flex items-start gap-3 rounded-md border border-border p-3 text-xs leading-relaxed text-muted-foreground cursor-pointer">
+      <Checkbox
+        checked={accepted}
+        onCheckedChange={(v) => setAccepted(v === true)}
+        className="mt-0.5"
+        aria-label="Acepto los términos y la política de privacidad"
+      />
+      <span>
+        Acepto los{" "}
+        <Link to="/legal/terminos" target="_blank" className="text-foreground underline">términos</Link> y la{" "}
+        <Link to="/legal/privacidad" target="_blank" className="text-foreground underline">política de privacidad</Link>.
+        Entiendo que mi relación es con {resolved.tenantName}, que es responsable de sus clases, cobros y mis
+        datos; Kinflow es solo la app que usa para organizarse.
+      </span>
+    </label>
+  );
 
   return (
     <AuthShell
@@ -212,6 +269,30 @@ function InvitationPage() {
           <div className="text-xs text-muted-foreground">Invitación válida hasta {new Date(resolved.expiresAt).toLocaleDateString("es-ES")}</div>
         </div>
       </div>
+      {mode === "existing" && resolved.cloud ? (
+        <form onSubmit={submitExisting} className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Entra con el email y la contraseña de tu cuenta de Kinflow y te sumamos a {resolved.tenantName}.
+          </p>
+          <Field label="Email">
+            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          </Field>
+          <Field label="Contraseña">
+            <Input type="password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          </Field>
+          <div className="-mt-2 text-right text-xs">
+            <Link to="/recuperar" className="text-muted-foreground hover:text-foreground">¿Olvidaste tu contraseña?</Link>
+          </div>
+          {termsBox}
+          {error && <ErrorBox>{error}</ErrorBox>}
+          <Button type="submit" className="w-full h-10" disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Entrar y unirme"}
+          </Button>
+          <button type="button" onClick={() => switchMode("new")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">
+            No tengo cuenta: crear una nueva
+          </button>
+        </form>
+      ) : (
       <form onSubmit={submit} className="space-y-4">
         <Field label="Nombre completo">
           <Input required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ana García" />
@@ -230,26 +311,18 @@ function InvitationPage() {
         <Field label="Repetir contraseña">
           <Input type="password" required value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
         </Field>
-        <label className="flex items-start gap-3 rounded-md border border-border p-3 text-xs leading-relaxed text-muted-foreground cursor-pointer">
-          <Checkbox
-            checked={accepted}
-            onCheckedChange={(v) => setAccepted(v === true)}
-            className="mt-0.5"
-            aria-label="Acepto los términos y la política de privacidad"
-          />
-          <span>
-            Acepto los{" "}
-            <Link to="/legal/terminos" target="_blank" className="text-foreground underline">términos</Link> y la{" "}
-            <Link to="/legal/privacidad" target="_blank" className="text-foreground underline">política de privacidad</Link>.
-            Entiendo que mi relación es con {resolved.tenantName}, que es responsable de sus clases, cobros y mis
-            datos; Kinflow es solo la app que usa para organizarse.
-          </span>
-        </label>
+        {termsBox}
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" className="w-full h-10" disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Crear mi cuenta"}
         </Button>
+        {resolved.cloud && (
+          <button type="button" onClick={() => switchMode("existing")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">
+            ¿Ya tienes cuenta en Kinflow? <span className="text-foreground underline">Entra y únete</span>
+          </button>
+        )}
       </form>
+      )}
     </AuthShell>
   );
 }
