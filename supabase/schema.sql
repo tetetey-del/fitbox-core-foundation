@@ -312,3 +312,15 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 --   new_box (trigger platform_alerts_email → mail a hola.kinflow@gmail.com),
 --   invitation (trigger records_invitation_email, invitaciones con email),
 --   trial_ending (pg_cron 'kinflow-aviso-fin-prueba' 09:07 UTC → kf_trial_notices(): 5 días antes, una vez).
+
+-- ---------- Recordatorio de cuotas (migraciones kinflow_fee_reminders, kinflow_book_expired_fee_message, 03/12/2026) ----------
+-- kf_fee_notices(): a cada socia con cuota (no clase de prueba, ni suelta, ni gratis) le deja un aviso
+--   3 días antes ('Tu cuota vence pronto'), el día ('vence hoy') y vencida ('está vencida', hasta 30 días),
+--   una vez cada uno (dedupeKey fee:<membresía>:<fin>:<momento>), tipo membership_expiring / membership_expired,
+--   linkTo /membresia. Cada aviso dispara push (kf_notifications_push incluye esos tipos) y email (kf_email('fee')).
+--   pg_cron 'kinflow-recordatorio-cuotas' 08:13 UTC (09:13 Madrid en invierno). Salta boxes bloqueados.
+-- kf_money(importe, moneda): "55 €", "12,50 €", "$ 34.000".
+-- kf_expired_fee_end(t, user): fin de la última cuota de la persona.
+-- kf_book_session: sin membresía vigente y con la cuota vencida → "Tu cuota venció el DD/MM. Renuévala en el gimnasio…".
+-- Edge Function kf-email v4: tipo 'fee' (logo y color del box, botón "Ver mi cuota").
+-- En la demo los avisos los genera la app (scanExpiringMembershipsForTenant); en boxes reales, solo el servidor.
