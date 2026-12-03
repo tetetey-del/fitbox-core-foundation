@@ -31,6 +31,8 @@ function ResetPage() {
   const [password2, setPassword2] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Contraseña cambiada, pero la cuenta todavía no está en ningún gimnasio.
+  const [savedNoGym, setSavedNoGym] = useState(false);
 
   useEffect(() => {
     // Supabase lee el enlace del email y abre una sesión temporal de recuperación.
@@ -58,7 +60,16 @@ function ResetPage() {
     setLoading(true);
     try {
       await cloudSetNewPassword(password);
-      const s = await cloudEnterIfSignedIn();
+      let s;
+      try {
+        s = await cloudEnterIfSignedIn();
+      } catch (err) {
+        if (err instanceof AuthError && err.code === "no_tenant") {
+          setSavedNoGym(true);
+          return;
+        }
+        throw err;
+      }
       if (s) {
         sessionStore.write(s);
         _setSession(s);
@@ -79,6 +90,20 @@ function ResetPage() {
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
+      </AuthShell>
+    );
+  }
+
+  if (savedNoGym) {
+    return (
+      <AuthShell title="Contraseña cambiada" subtitle="Ya puedes usar tu contraseña nueva.">
+        <p className="text-sm">
+          Tu cuenta todavía no está unida a ningún gimnasio. Abre la invitación que te mandó tu gimnasio y elige{" "}
+          <strong>“¿Ya tienes cuenta en Kinflow? Entra y únete”</strong> con tu email y esta contraseña.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Si la invitación caducó o no la encuentras, pídele al gimnasio que te la reenvíe.
+        </p>
       </AuthShell>
     );
   }
