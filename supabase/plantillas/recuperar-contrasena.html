@@ -1,0 +1,27 @@
+<!-- Plantilla de Supabase → Authentication → Emails → "Reset password".
+     Asunto: Tu código para cambiar la contraseña: {{ .Token }}
+     El código ({{ .Token }}) cambia en cada pedido: así Gmail no esconde el mail
+     en el hilo, y si el botón falla se puede escribir el código en kinflow.es/recuperar. -->
+<div style="background:#f1f5f9;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
+    <div style="height:6px;background:#14B8A6;"></div>
+    <div style="padding:32px 28px;">
+      <div style="font-size:24px;font-weight:700;color:#14B8A6;">Kinflow</div>
+      <h1 style="margin:20px 0 8px;font-size:24px;line-height:1.25;color:#0E2A3A;">¿Olvidaste tu contraseña?</h1>
+      <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#0E2A3A;">
+        Escribe este código en la app para elegir una contraseña nueva:
+      </p>
+      <div style="margin:0 0 24px;padding:16px;border-radius:12px;background:#f1f5f9;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:#0E2A3A;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">
+        {{ .Token }}
+      </div>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#0E2A3A;">O toca el botón:</p>
+      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 24px;border-radius:10px;background:#14B8A6;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;">
+        Elegir contraseña nueva
+      </a>
+      <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#64748b;">
+        El código y el botón caducan en una hora. Si pediste varios, usa solo el último.<br>
+        Si no lo pediste tú, ignora este email: tu contraseña no cambia.
+      </p>
+    </div>
+  </div>
+</div>

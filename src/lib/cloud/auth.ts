@@ -276,6 +276,32 @@ export async function cloudRequestPasswordReset(email: string): Promise<void> {
   if (error) mapAuthError(error.message);
 }
 
+/**
+ * Recuperar contraseña con el código del email (alternativa al enlace, que a veces falla:
+ * Gmail esconde los mails repetidos o el enlace se abre en otro navegador).
+ * Devuelve la sesión del gimnasio, o null si la cuenta todavía no está en ninguno.
+ */
+export async function cloudResetWithCode(email: string, code: string, newPassword: string): Promise<Session | null> {
+  if (newPassword.length < 8) fail("weak_password");
+  const client = sb();
+  const { error } = await client.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "recovery" });
+  if (error) {
+    const m = (error.message ?? "").toLowerCase();
+    if (m.includes("expired") || m.includes("invalid") || m.includes("token")) {
+      fail("code_expired", "El código no es correcto o ya caducó. Revisa el último email que te llegó o pide uno nuevo.");
+    }
+    mapAuthError(error.message);
+  }
+  const { error: e2 } = await client.auth.updateUser({ password: newPassword });
+  if (e2) mapAuthError(e2.message);
+  try {
+    return await enterTenant();
+  } catch (err) {
+    if (err instanceof AuthError && err.code === "no_tenant") return null;
+    throw err;
+  }
+}
+
 /** Nueva contraseña desde el enlace del email (la sesión de recuperación ya está activa). */
 export async function cloudSetNewPassword(newPassword: string): Promise<void> {
   if (newPassword.length < 8) fail("weak_password");
