@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DAY_LABELS_LONG } from "@/lib/date";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -73,6 +74,8 @@ function ConfigPage() {
     currentTenant?.settings?.cancellationWindowHours ?? 1,
   );
   const [bookingWindow, setBookingWindow] = useState(currentTenant?.settings?.bookingWindowDays ?? 0);
+  const [bookingMode, setBookingMode] = useState<"rolling" | "weekly">(currentTenant?.settings?.bookingMode ?? "rolling");
+  const [openWeekday, setOpenWeekday] = useState<number>(currentTenant?.settings?.bookingOpenWeekday ?? 5);
   const [attendanceMode, setAttendanceMode] = useState<"bookings" | "fixed">(currentTenant?.settings?.attendanceMode ?? "bookings");
   const canFixed = planAllows(currentTenant, "fixedSlots");
   const [multiPerDay, setMultiPerDay] = useState(currentTenant?.settings?.multipleBookingsPerDay ?? false);
@@ -90,6 +93,8 @@ function ConfigPage() {
     setName(currentTenant.name);
     setCancellationWindow(currentTenant.settings?.cancellationWindowHours ?? 1);
     setBookingWindow(currentTenant.settings?.bookingWindowDays ?? 0);
+    setBookingMode(currentTenant.settings?.bookingMode ?? "rolling");
+    setOpenWeekday(currentTenant.settings?.bookingOpenWeekday ?? 5);
     setAttendanceMode(currentTenant.settings?.attendanceMode ?? "bookings");
     setMultiPerDay(currentTenant.settings?.multipleBookingsPerDay ?? false);
     setCurrency(currentTenant.settings?.currency ?? "EUR");
@@ -105,6 +110,8 @@ function ConfigPage() {
         ...currentTenant.settings,
         cancellationWindowHours: cancellationWindow,
         bookingWindowDays: Math.max(0, Math.floor(bookingWindow || 0)),
+        bookingMode,
+        bookingOpenWeekday: openWeekday,
         attendanceMode,
         multipleBookingsPerDay: multiPerDay,
         currency,
@@ -221,6 +228,41 @@ function ConfigPage() {
                 <Switch id="multi-per-day" checked={multiPerDay} onCheckedChange={setMultiPerDay} />
               </div>
               <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Cuándo pueden reservar los socios</Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {([
+                    ["rolling", "Hasta X días antes", "Cada día se abre un día más."],
+                    ["weekly", "Por semana", "La semana siguiente se abre entera un día fijo."],
+                  ] as const).map(([v, title, sub]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setBookingMode(v)}
+                      className={`rounded-md border p-3 text-left text-sm transition-colors ${bookingMode === v ? "border-[var(--brand)] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]" : "border-border hover:bg-muted/40"}`}
+                    >
+                      <div className="font-medium">{title}</div>
+                      <div className="text-xs text-muted-foreground">{sub}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {bookingMode === "weekly" ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">La semana siguiente se abre el</Label>
+                <Select value={String(openWeekday)} onValueChange={(v) => setOpenWeekday(Number(v))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DAY_LABELS_LONG.map((d, i) => (
+                      <SelectItem key={i} value={String(i)}>{d}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  El {DAY_LABELS_LONG[openWeekday].toLowerCase()} desde las 00:00 se abren todas las clases de lunes a domingo de la semana siguiente, y a los socios les llega un aviso. Hasta entonces solo pueden reservar lo que queda de la semana actual. Los coaches solo pueden apuntar a alguien en las clases del día; tú, en cualquier fecha.
+                </p>
+              </div>
+              ) : (
+              <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
                   Los socios pueden reservar con hasta (días de antelación)
                 </Label>
@@ -237,6 +279,7 @@ function ConfigPage() {
                     : "0 = sin límite: pueden reservar cualquier clase publicada."}
                 </p>
               </div>
+              )}
                 </>
               )}
               <div className="space-y-1.5">
