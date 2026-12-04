@@ -78,6 +78,7 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
         method,
         date: startDate,
         notes: `Alta ${plan.name}`,
+        undo: { membershipId: res.membership.id, prev: null },
       });
     }
     toast.success(

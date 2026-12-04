@@ -24,6 +24,7 @@ import { PAYMENT_METHOD_LABEL } from "@/types";
 import { formatDate, parseDateKey, toDateKey } from "@/lib/date";
 import {
   activateOrRenew,
+  membershipSnapshot,
   getPlan,
   membershipToCharge,
   periodEnd,
@@ -90,6 +91,7 @@ export function PaymentDialog({
   const submit = () => {
     if (amount <= 0) return toast.error("El importe debe ser mayor que 0");
     const fee = canBeFee && isFee && target && plan;
+    const undo = fee ? { membershipId: target.id, prev: membershipSnapshot(target.id) } : undefined;
     registerPayment({
       userId,
       membershipId: target?.id ?? membershipId,
@@ -97,6 +99,7 @@ export function PaymentDialog({
       method,
       date,
       notes: notes || (fee ? `Cuota ${plan.name}` : undefined),
+      undo,
     });
     if (fee) {
       const res = activateOrRenew(target.id, startKey);

@@ -14,7 +14,6 @@ import {
   membershipToCharge,
   getPlan,
 } from "@/lib/services/membership.service";
-import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
 import { useDataVersion } from "@/lib/data-bus";
 import { AssignPlanDialog } from "./AssignPlanDialog";
 import { PaymentDialog } from "./PaymentDialog";
@@ -30,7 +29,18 @@ import { MemberPRsTab } from "./memberDetail/MemberPRsTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/hooks/useModules";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { deleteMember } from "@/lib/services/memberRemoval.service";
 import { toast } from "sonner";
 import { notifyDataChanged } from "@/lib/data-bus";
 import {
@@ -125,11 +135,11 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
           <Separator />
           <MemberAttendanceTab userId={user.id} />
 
-          {membership && (
-            <p className="text-xs text-muted-foreground">
-              Estado guardado: {membership.status} ·{" "}
-              {membershipsRepo.query({ userId: user.id }).length} membresías históricas
-            </p>
+          {user.role === "member" && (
+            <>
+              <Separator />
+              <DeleteMemberButton user={user} onDeleted={() => onOpenChange(false)} />
+            </>
           )}
         </DialogContent>
       </Dialog>
@@ -216,5 +226,54 @@ function InviteToAppButton({ user }: { user: User }) {
         <span className="text-xs text-muted-foreground">Tiene una invitación pendiente.</span>
       )}
     </div>
+  );
+}
+
+/** Eliminar un socio cargado por error: se borra su ficha con todo lo suyo. */
+function DeleteMemberButton({ user, onDeleted }: { user: User; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          ¿Lo cargaste por error? Si el socio se va, mejor cancela su plan: así queda su historial.
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          onClick={() => setOpen(true)}
+        >
+          <Trash2 className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+          Eliminar socio
+        </Button>
+      </div>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar a {user.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borran su ficha, su plan, sus pagos, sus reservas y sus marcas, y deja de tener acceso a la app.
+              No se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteMember(user.id)) {
+                  toast.success(`${user.name} eliminado`);
+                  notifyDataChanged();
+                  onDeleted();
+                } else toast.error("No se pudo eliminar");
+              }}
+            >
+              Eliminar socio
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
