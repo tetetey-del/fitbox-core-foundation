@@ -11,7 +11,7 @@ import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo
 import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.repo";
 import { tenantsRepo } from "@/lib/storage/repositories/tenants.repo";
 import { fixedBookingsFor, isFixedMode, toggleFixedCheckIn } from "./fixedSlots.service";
-import { hoursBetween, sessionStart, formatDate, formatLongDay, addDays, toDateKey } from "@/lib/date";
+import { hoursBetween, sessionStart, formatDate, formatLongDay, addDays, toDateKey, parseDateKey, startOfWeek } from "@/lib/date";
 import { consumeCredit, getPendingMembership, inspectCredits, refundCredit } from "./membership.service";
 import { notify } from "./notifications.service";
 import { getFeeDue, shortDate } from "./fees.service";
@@ -38,12 +38,42 @@ export function getBookingWindowDays(tenantId: string): number {
   return Math.max(0, Math.floor(t?.settings?.bookingWindowDays ?? 0));
 }
 
+/** Reservas por semana: qué día (0 = lunes … 6 = domingo) se abre la semana siguiente; null si no usa ese modo. */
+export function getWeeklyOpenDay(tenantId: string): number | null {
+  const st = tenantsRepo.getById(tenantId)?.settings;
+  if (st?.bookingMode !== "weekly") return null;
+  const d = Math.floor(st.bookingOpenWeekday ?? 5);
+  return d >= 0 && d <= 6 ? d : 5;
+}
+
+/** Día en que se abren las reservas de la semana de `dateKey` (modo por semana). */
+export function weekOpensOn(dateKey: string, openDay: number): string {
+  const monday = startOfWeek(parseDateKey(dateKey));
+  return toDateKey(addDays(monday, -(7 - openDay)));
+}
+
+export interface BookingWindow {
+  open: boolean;
+  days: number;
+  opensOn?: string;
+  /** Reservas por semana: lunes de la semana de la clase. */
+  weekStart?: string;
+}
+
 /**
- * ¿Un socio ya puede reservar esta clase? Con un límite de X días, puede reservar
- * desde hoy hasta hoy + (X - 1), por días de calendario.
+ * ¿Un socio ya puede reservar esta clase?
+ * - Hasta X días antes: desde hoy hasta hoy + (X - 1), por días de calendario.
+ * - Por semana: la semana se abre entera el día elegido de la semana anterior, desde las 00:00.
  * Devuelve el día desde el que se abre la reserva cuando todavía no se puede.
  */
-export function bookingWindowCheck(session: ClassSession): { open: boolean; days: number; opensOn?: string } {
+export function bookingWindowCheck(session: ClassSession): BookingWindow {
+  const todayKey = toDateKey(new Date());
+  const openDay = getWeeklyOpenDay(session.tenantId);
+  if (openDay !== null) {
+    const opensOn = weekOpensOn(session.date, openDay);
+    const weekStart = toDateKey(startOfWeek(parseDateKey(session.date)));
+    return opensOn <= todayKey ? { open: true, days: 0 } : { open: false, days: 0, opensOn, weekStart };
+  }
   const days = getBookingWindowDays(session.tenantId);
   if (!days) return { open: true, days };
   const today = new Date();
@@ -55,7 +85,12 @@ export function bookingWindowCheck(session: ClassSession): { open: boolean; days
 }
 
 /** Mensaje para el socio cuando la clase todavía no se puede reservar. */
-export function bookingWindowMessage(days: number, opensOn?: string): string {
+export function bookingWindowMessage(days: number, opensOn?: string, weekStart?: string): string {
+  if (weekStart && opensOn) {
+    const mon = parseDateKey(weekStart);
+    const sun = addDays(mon, 6);
+    return `Las reservas de la semana del ${mon.getDate()} al ${sun.getDate()} se abren el ${formatLongDay(opensOn)}.`;
+  }
   const cuando = days === 1 ? "el mismo día" : `con ${days} días de antelación`;
   return `Las reservas se abren ${cuando}.${opensOn ? ` Podrás reservar esta clase desde el ${formatLongDay(opensOn)}.` : ""}`;
 }
@@ -182,7 +217,7 @@ export function bookSession(
     if (hasSessionStarted(session)) return { ok: false, reason: "Esta clase ya pasó" };
     if (opts.actorRole !== "admin") {
       const win = bookingWindowCheck(session);
-      if (!win.open) return { ok: false, reason: bookingWindowMessage(win.days, win.opensOn) };
+      if (!win.open) return { ok: false, reason: bookingWindowMessage(win.days, win.opensOn, win.weekStart) };
     }
 
     const existing = getUserBooking(sessionId, userId);

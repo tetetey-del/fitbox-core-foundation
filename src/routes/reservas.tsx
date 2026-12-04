@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRequireModule } from "@/hooks/useRequireModule";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, Clock, MapPin } from "lucide-react";
+import { CalendarDays, Clock, Lock, MapPin } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { isFixedMode } from "@/lib/services/fixedSlots.service";
 import { closedDayOn } from "@/lib/services/closedDays.service";
@@ -36,6 +36,8 @@ import {
   getUserBooking,
   bookingWindowCheck,
   bookingWindowMessage,
+  getWeeklyOpenDay,
+  weekOpensOn,
   getBookingWindowDays,
 } from "@/lib/services/booking.service";
 
@@ -180,7 +182,7 @@ function ReservasPage() {
       const win = bookingWindowCheck(s);
       if (!win.open) {
         toast.error("Todavía no se puede reservar esta clase", {
-          description: bookingWindowMessage(win.days, win.opensOn),
+          description: bookingWindowMessage(win.days, win.opensOn, win.weekStart),
         });
         return;
       }
@@ -357,7 +359,16 @@ function ReservasPage() {
             setSelectedDayKey(toDateKey(new Date()));
           }}
         />
-        {!isStaff && currentTenant && getBookingWindowDays(currentTenant.id) > 0 && (
+        {!isStaff && currentTenant && getWeeklyOpenDay(currentTenant.id) !== null && (() => {
+          const opensOn = weekOpensOn(toDateKey(monday), getWeeklyOpenDay(currentTenant.id)!);
+          return opensOn > toDateKey(new Date()) ? (
+            <p className="flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs">
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Esta semana se abre el {formatLongDay(opensOn)} a las 00:00
+            </p>
+          ) : null;
+        })()}
+        {!isStaff && currentTenant && getWeeklyOpenDay(currentTenant.id) === null && getBookingWindowDays(currentTenant.id) > 0 && (
           <p className="text-xs text-muted-foreground">
             {getBookingWindowDays(currentTenant.id) === 1
               ? "Las reservas se abren el mismo día de la clase."

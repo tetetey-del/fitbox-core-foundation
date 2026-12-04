@@ -65,6 +65,13 @@ export interface TenantSettings {
    * 3 = hoy, mañana y pasado. 0 o vacío = sin límite.
    */
   bookingWindowDays?: number;
+  /**
+   * Cómo se abren las reservas: "rolling" = hasta X días antes (bookingWindowDays);
+   * "weekly" = la semana siguiente se abre entera un día fijo (bookingOpenWeekday) desde las 00:00.
+   */
+  bookingMode?: "rolling" | "weekly";
+  /** Reservas por semana: qué día se abre la semana siguiente (0 = lunes … 6 = domingo). */
+  bookingOpenWeekday?: number;
   /** Si los socios pueden reservar más de una clase de la misma actividad el mismo día. Por defecto, no. */
   multipleBookingsPerDay?: boolean;
   enabledModules?: TenantModules;
@@ -555,7 +562,8 @@ export type NotificationType =
   | "challenge_completed"
   | "program_assigned"
   | "order_ready"
-  | "platform_new_box";
+  | "platform_new_box"
+  | "booking_week_open";
 
 export interface Notification extends BaseEntity {
   tenantId: string;
