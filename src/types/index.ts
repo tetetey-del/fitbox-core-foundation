@@ -258,6 +258,8 @@ export interface ClassSession extends BaseEntity {
   status: ClassSessionStatus;
   /** Sede donde se da la clase. Vacío = la sede principal. */
   locationId?: string;
+  /** Clase especial agregada a mano en un día cerrado (festivo): se puede reservar. */
+  special?: boolean;
 }
 
 /** Día cerrado (festivo, vacaciones…): no hay clases y no se generan. */

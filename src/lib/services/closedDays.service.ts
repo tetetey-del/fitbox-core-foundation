@@ -3,7 +3,8 @@
  * créditos a los anotados; en turnos fijos avisa a quienes tenían turno), lo bloquea para que
  * "Generar sesiones" no vuelva a crear clases ahí y lo muestra como cerrado en el calendario.
  */
-import type { ClosedDay } from "@/types";
+import type { ClassSession, ClosedDay } from "@/types";
+import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.repo";
 import { closedDaysRepo } from "@/lib/storage/repositories/closedDays.repo";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";
 import { postsRepo } from "@/lib/storage/repositories/posts.repo";
@@ -101,4 +102,36 @@ export function closeDays(
 /** Vuelve a abrir un día. Las clases canceladas siguen canceladas: se pueden volver a generar. */
 export function reopenDay(id: string): void {
   closedDaysRepo.remove(id);
+}
+
+/** Clases especiales (agregadas a mano) de un día cerrado. */
+export function specialSessionsOn(date: string): ClassSession[] {
+  return classSessionsRepo
+    .list()
+    .filter((s) => s.date === date && s.special && s.status !== "cancelled")
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+/** Agrega una clase suelta en un día cerrado (por ejemplo, un funcional especial de festivo). */
+export function addSpecialSession(input: {
+  date: string;
+  templateId: string;
+  startTime: string;
+  coachId?: string;
+  capacity?: number;
+}): ClassSession | null {
+  const tenantId = sessionStore.read()?.tenantId;
+  const tpl = classTemplatesRepo.getById(input.templateId);
+  if (!tenantId || !tpl) return null;
+  return classSessionsRepo.create({
+    tenantId,
+    templateId: tpl.id,
+    date: input.date,
+    startTime: input.startTime,
+    durationMinutes: tpl.durationMinutes,
+    capacity: input.capacity ?? tpl.defaultCapacity,
+    coachId: input.coachId ?? tpl.defaultCoachId,
+    status: "scheduled",
+    special: true,
+  });
 }

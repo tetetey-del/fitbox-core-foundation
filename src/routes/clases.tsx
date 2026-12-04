@@ -104,7 +104,7 @@ function ClasesPage() {
 
         {isAdmin && (
           <TabsContent value="cerrados">
-            <ClosedDaysManager />
+            <ClosedDaysManager templates={templates} coaches={coaches} />
           </TabsContent>
         )}
       </Tabs>

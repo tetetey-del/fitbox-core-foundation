@@ -1,6 +1,22 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarOff, Trash2 } from "lucide-react";
+import { CalendarOff, Plus, Trash2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { ClassTemplate, User } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,8 +26,10 @@ import { notifyDataChanged, useDataVersion } from "@/lib/data-bus";
 import { formatLongDay, toDateKey } from "@/lib/date";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";
 import {
+  addSpecialSession,
   closeDays,
   datesBetween,
+  specialSessionsOn,
   listClosedDays,
   reopenDay,
 } from "@/lib/services/closedDays.service";
@@ -21,7 +39,12 @@ import { currentTerms } from "@/lib/placeTerms";
  * Clases → Días cerrados: festivos y vacaciones. Cerrar un día cancela sus clases
  * (avisa y devuelve créditos) y queda bloqueado para que no se vuelvan a generar.
  */
-export function ClosedDaysManager() {
+type Props = {
+  templates: ClassTemplate[];
+  coaches: Pick<User, "id" | "name">[];
+};
+
+export function ClosedDaysManager({ templates, coaches }: Props) {
   useDataVersion();
   const { currentUser } = useAuth();
   const today = toDateKey(new Date());
@@ -30,6 +53,8 @@ export function ClosedDaysManager() {
   const [reason, setReason] = useState("");
   const [post, setPost] = useState(true);
   const upcoming = listClosedDays(today);
+  const [addFor, setAddFor] = useState<string | null>(null);
+  const tplName = (id: string) => templates.find((t) => t.id === id)?.name ?? "Clase";
 
   const dates = from ? datesBetween(from, to || from) : [];
   const affected = classSessionsRepo
@@ -124,26 +149,158 @@ export function ClosedDaysManager() {
                   {d.reason && (
                     <div className="truncate text-xs text-muted-foreground">{d.reason}</div>
                   )}
+                  {specialSessionsOn(d.date).map((s) => (
+                    <div key={s.id} className="text-xs" style={{ color: "var(--brand)" }}>
+                      Clase especial: {tplName(s.templateId)} · {s.startTime}
+                    </div>
+                  ))}
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    reopenDay(d.id);
-                    notifyDataChanged();
-                    toast.success("Día abierto otra vez", {
-                      description:
-                        "Las clases que se cancelaron siguen canceladas. Si hace falta, vuelve a generar ese día.",
-                    });
-                  }}
-                >
-                  <Trash2 className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Abrir
-                </Button>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  <Button size="sm" variant="outline" onClick={() => setAddFor(d.date)}>
+                    <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Agregar clase
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      reopenDay(d.id);
+                      notifyDataChanged();
+                      toast.success("Día abierto otra vez", {
+                        description:
+                          "Las clases que se cancelaron siguen canceladas. Si hace falta, vuelve a generar ese día.",
+                      });
+                    }}
+                  >
+                    <Trash2 className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Abrir
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <SpecialClassDialog
+        date={addFor}
+        onClose={() => setAddFor(null)}
+        templates={templates}
+        coaches={coaches}
+      />
     </div>
+  );
+}
+
+/** Agregar una clase suelta en un día cerrado: el resto del día sigue cerrado. */
+function SpecialClassDialog({
+  date,
+  onClose,
+  templates,
+  coaches,
+}: Props & { date: string | null; onClose: () => void }) {
+  const [templateId, setTemplateId] = useState("");
+  const [startTime, setStartTime] = useState("10:00");
+  const [coachId, setCoachId] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const tpl = templates.find((t) => t.id === templateId);
+
+  const save = () => {
+    if (!date || !tpl) return toast.error("Elige el tipo de clase");
+    const cap = Number(capacity);
+    const s = addSpecialSession({
+      date,
+      templateId: tpl.id,
+      startTime,
+      coachId: coachId || undefined,
+      capacity: cap > 0 ? cap : undefined,
+    });
+    if (!s) return toast.error("No se pudo crear la clase");
+    notifyDataChanged();
+    toast.success("Clase agregada", {
+      description: "Los socios ya la ven en el calendario y pueden reservarla.",
+    });
+    setTemplateId("");
+    setCoachId("");
+    setCapacity("");
+    onClose();
+  };
+
+  return (
+    <Dialog open={!!date} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Agregar una clase</DialogTitle>
+          <DialogDescription className="first-letter:uppercase">
+            {date ? formatLongDay(date) : ""}. Solo se abre esta clase; el resto del día sigue
+            cerrado.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Clase</Label>
+            <Select
+              value={templateId}
+              onValueChange={(v) => {
+                setTemplateId(v);
+                const t = templates.find((x) => x.id === v);
+                if (t?.defaultCoachId && !coachId) setCoachId(t.defaultCoachId);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Elige el tipo de clase" />
+              </SelectTrigger>
+              <SelectContent>
+                {templates.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Hora</Label>
+              <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Cupo</Label>
+              <Input
+                type="number"
+                min={1}
+                value={capacity}
+                placeholder={tpl ? String(tpl.defaultCapacity) : ""}
+                onChange={(e) => setCapacity(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Coach</Label>
+            <Select value={coachId} onValueChange={setCoachId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Sin asignar" />
+              </SelectTrigger>
+              <SelectContent>
+                {coaches.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {tpl && (
+            <p className="text-xs text-muted-foreground">Dura {tpl.durationMinutes} minutos.</p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button onClick={save} disabled={!templateId || !startTime}>
+            Agregar clase
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -239,7 +239,7 @@ function ReservasPage() {
     const key = toDateKey(d);
     const closed = closedDayOn(key);
     // Día cerrado (festivo): no se muestran sus clases canceladas, solo el cartel.
-    const items = closed ? [] : byDay.get(key) ?? [];
+    const items = closed ? (byDay.get(key) ?? []).filter((s) => s.special && s.status !== "cancelled") : byDay.get(key) ?? [];
     const isToday = key === toDateKey(new Date());
     const showHeader = opts.showHeader !== false;
     const wod = closedDayOn(key) ? null : getPublishedWodByDate(key);
@@ -267,8 +267,9 @@ function ReservasPage() {
               className="rounded-md border p-4 text-center text-xs"
               style={{ borderColor: "color-mix(in srgb, var(--brand) 40%, transparent)", backgroundColor: "color-mix(in srgb, var(--brand) 8%, transparent)" }}
             >
-              <div className="font-semibold">Cerrado</div>
+              <div className="font-semibold">{items.length ? "Horario especial" : "Cerrado"}</div>
               {closed.reason && <div className="mt-0.5 text-muted-foreground">{closed.reason}</div>}
+              {items.length > 0 && <div className="mt-0.5 text-muted-foreground">Solo estas clases:</div>}
             </div>
           )}
           {!closed && items.length === 0 && (
