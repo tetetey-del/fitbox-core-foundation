@@ -15,7 +15,8 @@ import { membershipsRepoFor } from "@/lib/storage/repositories/memberships.repo"
 import { tenantsRepo } from "@/lib/storage/repositories/tenants.repo";
 import { usersRepoFor } from "@/lib/storage/repositories/users.repo";
 import { generateReadableCode } from "@/lib/crypto";
-import { addDays, toDateKey, addMonths } from "@/lib/date";
+import { addDays, toDateKey } from "@/lib/date";
+import { planEndDate } from "@/lib/planDuration";
 import { createUserFromInvitation } from "./auth.service";
 
 const INVITE_TTL_DAYS = 7;
@@ -146,7 +147,7 @@ export async function acceptInvitation(input: AcceptInvitationInput) {
         userId: user.id,
         planId: plan.id,
         startDate: toDateKey(start),
-        endDate: toDateKey(addMonths(start, plan.durationMonths ?? 1)),
+        endDate: toDateKey(planEndDate(plan, start)),
         status: "active",
         creditsRemaining:
           plan.type === "credits" ? plan.creditsPerMonth : undefined,

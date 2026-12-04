@@ -322,6 +322,10 @@ export interface MembershipPlan extends BaseEntity {
   creditsPerMonth?: number;
   /** Duración del plan en meses: 1 mensual, 3 trimestral, 6 semestral, 12 anual. Por defecto 1. */
   durationMonths?: number;
+  /** Unidad de la duración. Vacío o "months" = se usa durationMonths. */
+  durationUnit?: PlanDurationUnit;
+  /** Cantidad de días o semanas cuando durationUnit es "days" o "weeks". */
+  durationCount?: number;
   /** Si es true, cada persona puede tenerlo una sola vez (por ejemplo, la clase de prueba). */
   oncePerMember?: boolean;
   /** Si es true, el plan incluye entreno personalizado: el socio ve Rutinas y se le pueden asignar. */
@@ -330,6 +334,8 @@ export interface MembershipPlan extends BaseEntity {
   timesPerWeek?: number;
   active: boolean;
 }
+
+export type PlanDurationUnit = "days" | "weeks" | "months";
 
 export const PLAN_DURATION_LABEL: Record<number, string> = {
   1: "Mensual",
