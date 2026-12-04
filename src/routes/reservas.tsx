@@ -330,6 +330,7 @@ function ReservasPage() {
     <AppLayout>
 
       <PageHeader
+        help={currentUser?.role === "admin" ? "reservas" : currentUser?.role === "coach" ? "coach-lista" : "reservar"}
         title={isFixedMode(currentTenant) ? "Horario" : "Reservas"}
         description={
           isFixedMode(currentTenant)

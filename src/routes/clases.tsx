@@ -53,6 +53,7 @@ function ClasesPage() {
   return (
     <AppLayout>
       <PageHeader
+        help={isAdmin ? "clases" : "coach-entreno"}
         title="Clases"
         description={
           isAdmin

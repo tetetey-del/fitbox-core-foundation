@@ -12,8 +12,7 @@ import {
   ClipboardList,
   ShoppingBag,
   BadgeCheck,
-  LayoutGrid,
-} from "lucide-react";
+  LayoutGrid, LifeBuoy } from "lucide-react";
 import type { UserRole } from "@/types";
 import { useRole } from "@/hooks/useRole";
 import { useAuth } from "@/contexts/AuthContext";
@@ -41,6 +40,7 @@ const STAFF_NAV: NavItem[] = [
   { label: "Rutinas", to: "/rutinas", icon: ClipboardList, roles: ["admin", "coach"], module: "programs" },
   { label: "Tienda", to: "/tienda", icon: ShoppingBag, roles: ["admin"], module: "shop" },
   { label: "Configuración", to: "/configuracion", icon: Settings, roles: ["admin"] },
+  { label: "Ayuda", to: "/ayuda", icon: LifeBuoy, roles: ["admin", "coach"] },
 ];
 
 const MEMBER_NAV: NavItem[] = [
@@ -50,6 +50,7 @@ const MEMBER_NAV: NavItem[] = [
   { label: "Tienda", to: "/tienda", icon: ShoppingBag, roles: ["member"], module: "shop" },
   { label: "Más", to: "/mas", icon: LayoutGrid, roles: ["member"] },
   { label: "Mi cuenta", to: "/mi-cuenta", icon: UserIcon, roles: ["member"] },
+  { label: "Ayuda", to: "/ayuda", icon: LifeBuoy, roles: ["member"] },
 ];
 
 export function Sidebar() {

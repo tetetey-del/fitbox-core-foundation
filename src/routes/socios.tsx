@@ -119,6 +119,7 @@ function SociosPage() {
   return (
     <AppLayout>
       <PageHeader
+        help={isCoach ? "coach-notas" : "socios"}
         title="Socios"
         description={`${members.length} socio${members.length === 1 ? "" : "s"} en ${currentTenant?.name}`}
       />

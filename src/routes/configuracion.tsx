@@ -130,7 +130,7 @@ function ConfigPage() {
 
   return (
     <AppLayout>
-      <PageHeader title="Configuración" description={`Ajustes del ${t.place}, apariencia, módulos y datos.`} />
+      <PageHeader help="configuracion" title="Configuración" description={`Ajustes del ${t.place}, apariencia, módulos y datos.`} />
 
       <RoleGate
         allowed={["admin"]}

@@ -40,7 +40,7 @@ function MyAccountPage() {
 
   return (
     <AppLayout>
-      <PageHeader title="Mi cuenta" description="Tu perfil, tus datos y tus avisos." />
+      <PageHeader help="cuenta" title="Mi cuenta" description="Tu perfil, tus datos y tus avisos." />
 
       <div className="grid gap-6 max-w-3xl">
         <ProfileCard onSaved={refresh} />
