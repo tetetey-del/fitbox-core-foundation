@@ -54,12 +54,11 @@ import {
 } from "@/components/members/MemberDetailDialog";
 import { classesLabel, totalAttendance } from "@/components/members/memberDetail/attendance.helpers";
 import {
-  InviteButton,
-  InviteMemberDialog,
   PendingInvitations,
   whatsappInviteUrl,
 } from "@/components/socios/InvitationsSection";
 import { UserAvatar } from "@/components/members/UserAvatar";
+import { NewPersonDialog } from "@/components/socios/NewPersonDialog";
 
 export const Route = createFileRoute("/socios")({ component: SociosPage });
 
@@ -95,7 +94,6 @@ function SociosPage() {
   const multiLocation = locations.length > 1;
   const [locationFilter, setLocationFilter] = useState("all");
   const [creating, setCreating] = useState(false);
-  const [inviting, setInviting] = useState(false);
   const [selected, setSelected] = useState<User | null>(null);
   // El coach ve la lista recortada: sin email, plan, créditos ni estado de la cuota.
   const isCoach = currentUser?.role === "coach";
@@ -156,7 +154,6 @@ function SociosPage() {
           )}
         </div>
         {!isCoach && <div className="flex items-center gap-2">
-          <InviteButton onClick={() => setInviting(true)} />
           <Button onClick={guard(() => setCreating(true))}>
             <Plus className="h-4 w-4 mr-2" strokeWidth={1.5} />
             Nuevo socio
@@ -228,118 +225,9 @@ function SociosPage() {
         user={selected}
       />
 
-      <NewMemberDialog open={creating} onOpenChange={setCreating} />
+      <NewPersonDialog open={creating} onOpenChange={setCreating} />
       <UpgradeDialog open={upgrade !== null} onOpenChange={(o) => !o && setUpgrade(null)} kind="members" max={upgrade ?? 50} />
-      <InviteMemberDialog open={inviting} onOpenChange={setInviting} />
     </AppLayout>
   );
 }
 
-function NewMemberDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-}) {
-  const { currentTenant, session } = useAuth();
-  const [name, setName] = useState("");
-  // Por defecto también se le manda la invitación para que pueda entrar a la app.
-  const [invite, setInvite] = useState(true);
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setPhone("");
-      setEmail("");
-      setBirthDate("");
-      setInvite(true);
-    }
-  }, [open]);
-
-  const submit = () => {
-    if (!currentTenant) return;
-    if (!name.trim() || !phone.trim() || !email.trim()) {
-      return toast.error("Nombre, teléfono y email son obligatorios");
-    }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return toast.error("Revisa el email");
-    usersRepo.create({
-      tenantId: currentTenant.id,
-      name: name.trim(),
-      email: email.trim(),
-      role: "member",
-      profile: { phone: phone.trim(), birthDate: birthDate || undefined },
-    });
-    if (invite && session) {
-      // Al aceptar, la invitación se une a esta misma ficha (mismo email).
-      const inv = createInvitation({
-        tenantId: currentTenant.id,
-        invitedBy: session.userId,
-        role: "member",
-        email: email.trim(),
-        phone: phone.trim(),
-      });
-      const wa = whatsappInviteUrl(currentTenant.name, buildInvitationLink(inv.code), phone.trim(), currentTenant.settings?.currency);
-      toast.success("Socio creado e invitado a la app", {
-        description: isCloudSession()
-          ? `Le llega la invitación por email a ${email.trim()}. Al entrar completa su DNI, dirección y contacto de emergencia.`
-          : "Comparte la invitación para que entre a la app y complete el resto de sus datos.",
-        action: { label: "WhatsApp", onClick: () => window.open(wa, "_blank", "noopener") },
-        duration: 10000,
-      });
-    } else {
-      toast.success("Socio creado", {
-        description: "Todavía no puede entrar a la app. Cuando quieras, invítalo desde Invitar con este mismo email.",
-      });
-    }
-    notifyDataChanged();
-    onOpenChange(false);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nuevo socio</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs text-muted-foreground">Nombre y apellido *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Teléfono *</Label>
-            <Input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Email *</Label>
-            <Input type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Fecha de nacimiento</Label>
-            <Input type="date" value={birthDate} max={todayKey()} onChange={(e) => setBirthDate(e.target.value)} />
-          </div>
-          <label className="flex items-start gap-3 rounded-md border border-border p-3 text-sm cursor-pointer sm:col-span-2">
-            <Checkbox checked={invite} onCheckedChange={(v) => setInvite(v === true)} className="mt-0.5" />
-            <span>
-              Invitarlo a la app
-              <span className="block text-xs text-muted-foreground">
-                Le llega un enlace para crear su cuenta y reservar clases. Si no lo marcas, solo queda la ficha en tu lista.
-              </span>
-            </span>
-          </label>
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            Si no sabes la fecha de nacimiento, déjala vacía: al entrar, la app le pide al socio que la complete junto con su DNI, dirección y contacto de emergencia.
-          </p>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={submit}>Crear socio</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}

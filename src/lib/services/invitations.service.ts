@@ -27,6 +27,8 @@ export interface CreateInvitationInput {
   email?: string;
   phone?: string;
   planId?: string;
+  memberId?: string;
+  sendEmail?: boolean;
 }
 
 export function createInvitation(input: CreateInvitationInput): Invitation {
@@ -38,6 +40,8 @@ export function createInvitation(input: CreateInvitationInput): Invitation {
     email: input.email?.trim().toLowerCase() || undefined,
     phone: input.phone?.trim() || undefined,
     planId: input.planId,
+    ...(input.memberId ? { memberId: input.memberId } : {}),
+    ...(input.sendEmail === false ? { sendEmail: false } : {}),
     invitedBy: input.invitedBy,
     status: "pending",
     expiresAt: new Date(

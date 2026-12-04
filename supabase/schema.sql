@@ -324,3 +324,6 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 -- kf_book_session: sin membresía vigente y con la cuota vencida → "Tu cuota venció el DD/MM. Renuévala en el gimnasio…".
 -- Edge Function kf-email v4: tipo 'fee' (logo y color del box, botón "Ver mi cuota").
 -- En la demo los avisos los genera la app (scanExpiringMembershipsForTenant); en boxes reales, solo el servidor.
+
+-- (migración kinflow_invitation_member_link, 04/12/2026) Invitación con memberId: al aceptarla se usa esa ficha
+--   aunque no tenga email. data.sendEmail = false → no se manda el mail de invitación.

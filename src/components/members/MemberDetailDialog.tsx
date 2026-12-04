@@ -8,7 +8,11 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import type { User } from "@/types";
-import { getActiveMembership, getMembershipStatus, getPlan } from "@/lib/services/membership.service";
+import {
+  getActiveMembership,
+  getMembershipStatus,
+  getPlan,
+} from "@/lib/services/membership.service";
 import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
 import { useDataVersion } from "@/lib/data-bus";
 import { AssignPlanDialog } from "./AssignPlanDialog";
@@ -24,6 +28,16 @@ import { UserAvatar } from "@/components/members/UserAvatar";
 import { MemberPRsTab } from "./memberDetail/MemberPRsTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/hooks/useModules";
+import { Button } from "@/components/ui/button";
+import { MessageCircle, Send } from "lucide-react";
+import { toast } from "sonner";
+import { notifyDataChanged } from "@/lib/data-bus";
+import {
+  buildInvitationLink,
+  createInvitation,
+  listInvitationsForTenant,
+} from "@/lib/services/invitations.service";
+import { whatsappInviteUrl } from "@/components/socios/InvitationsSection";
 
 // Re-export para no romper importadores existentes.
 export { lastAttendanceOf } from "./memberDetail/attendance.helpers";
@@ -94,6 +108,8 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
             <DialogDescription>{user.email}</DialogDescription>
           </DialogHeader>
 
+          {user.role === "member" && <InviteToAppButton user={user} />}
+
           <MemberProfileTab user={user} />
           <Separator />
           <MemberNotesTab memberId={user.id} />
@@ -122,5 +138,79 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
         defaultAmount={plan?.priceMonthly}
       />
     </>
+  );
+}
+
+/**
+ * Mandarle la invitación a la app a un socio que ya tiene ficha (por WhatsApp y/o email).
+ * Si ya tiene una invitación pendiente, la reutiliza.
+ */
+function InviteToAppButton({ user }: { user: User }) {
+  const { currentTenant, session } = useAuth();
+  if (!currentTenant || !session) return null;
+  const phone = user.profile?.phone?.trim() ?? "";
+  const email = user.email?.trim() ?? "";
+  const pending = listInvitationsForTenant(currentTenant.id).find(
+    (i) =>
+      i.status === "pending" &&
+      (i.memberId === user.id || (!!email && i.email?.toLowerCase() === email.toLowerCase())),
+  );
+  const accepted = listInvitationsForTenant(currentTenant.id).some(
+    (i) => i.status === "accepted" && (i.memberId === user.id || i.acceptedByUserId === user.id),
+  );
+  if (accepted) return null;
+
+  const send = () => {
+    const inv =
+      pending ??
+      createInvitation({
+        tenantId: currentTenant.id,
+        invitedBy: session.userId,
+        role: "member",
+        email: email || undefined,
+        phone: phone || undefined,
+        memberId: user.id,
+      });
+    notifyDataChanged();
+    if (phone) {
+      window.open(
+        whatsappInviteUrl(
+          currentTenant.name,
+          buildInvitationLink(inv.code),
+          phone,
+          currentTenant.settings?.currency,
+        ),
+        "_blank",
+        "noopener",
+      );
+    } else {
+      navigator.clipboard?.writeText(buildInvitationLink(inv.code)).catch(() => {});
+    }
+    toast.success(pending ? "Invitación reenviada" : "Invitación enviada", {
+      description: [
+        phone ? "Se abrió WhatsApp" : "",
+        email && !pending ? `le llega por email a ${email}` : "",
+        !phone ? "enlace copiado" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
+  };
+
+  // No sabemos desde acá si ya creó su cuenta: el botón es discreto y solo dice qué hace.
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" onClick={send}>
+        {phone ? (
+          <MessageCircle className="mr-2 h-4 w-4 text-[#25D366]" strokeWidth={1.75} />
+        ) : (
+          <Send className="mr-2 h-4 w-4" strokeWidth={1.5} />
+        )}
+        {pending ? "Reenviar invitación a la app" : "Invitar a la app"}
+      </Button>
+      {pending && (
+        <span className="text-xs text-muted-foreground">Tiene una invitación pendiente.</span>
+      )}
+    </div>
   );
 }
