@@ -260,6 +260,14 @@ export interface ClassSession extends BaseEntity {
   locationId?: string;
 }
 
+/** Día cerrado (festivo, vacaciones…): no hay clases y no se generan. */
+export interface ClosedDay extends BaseEntity {
+  tenantId: string;
+  /** "YYYY-MM-DD" */
+  date: string;
+  reason?: string;
+}
+
 /** Sede del box (Pro: hasta 2; Business: sin límite). */
 export interface Location extends BaseEntity {
   tenantId: string;

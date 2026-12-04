@@ -5,6 +5,7 @@ import { useRequireModule } from "@/hooks/useRequireModule";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClosedDaysManager } from "@/components/classes/manage/ClosedDaysManager";
 import { useAuth } from "@/contexts/AuthContext";
 import { planAllows } from "@/lib/plans";
 import { ProBadge } from "@/components/plan/UpgradeDialog";
@@ -42,7 +43,7 @@ function ClasesPage() {
   const [tab, setTab] = useState<string>("plantillas");
   useEffect(() => {
     const h = window.location.hash.replace("#", "");
-    if (h === "wod" || h === "sesiones") setTab(h);
+    if (h === "wod" || h === "sesiones" || h === "cerrados") setTab(h);
     else if (currentUser && currentUser.role !== "admin") setTab("sesiones");
   }, [currentUser]);
   const [editing, setEditing] = useState<ClassTemplate | null>(null);
@@ -61,10 +62,11 @@ function ClasesPage() {
       />
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           {isAdmin && <TabsTrigger value="plantillas">Plantillas</TabsTrigger>}
           <TabsTrigger value="sesiones">Sesiones próximas</TabsTrigger>
           <TabsTrigger value="wod">{currentTerms().Wod}</TabsTrigger>
+          {isAdmin && <TabsTrigger value="cerrados">Días cerrados</TabsTrigger>}
         </TabsList>
 
         {isAdmin && <TabsContent value="plantillas" className="space-y-4">
@@ -99,6 +101,12 @@ function ClasesPage() {
         <TabsContent value="wod">
           <WodTabs />
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="cerrados">
+            <ClosedDaysManager />
+          </TabsContent>
+        )}
       </Tabs>
 
       {isAdmin && <><TemplateFormDialog

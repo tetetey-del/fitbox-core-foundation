@@ -333,3 +333,7 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 -- memberships.data.fixedSlots = [{templateId, weekday (0=lunes), startTime, locationId?}]; plan.timesPerWeek.
 -- kf_book_session rechaza reservas de socios en ese modo. La asistencia se guarda en checkins con
 -- bookingId 'fixed:<sessionId>:<userId>'.
+
+-- ---------- Días cerrados / festivos (migración kinflow_closed_days, 04/12/2026) ----------
+-- Colección 'closed_days' ({date, reason}); los socios la leen. Cerrar un día cancela sus clases desde la app
+-- (avisa y devuelve créditos), "Generar sesiones" lo saltea y kf_book_session no deja reservar ese día.

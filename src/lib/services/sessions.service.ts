@@ -4,6 +4,7 @@
  * de la semana evitando duplicados exactos (misma fecha + hora) y consultar
  * por rango o por día.
  */
+import { isClosedDay } from "./closedDays.service";
 import type { ClassSession, ClassTemplate } from "@/types";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";
 import { addDays, toDateKey } from "@/lib/date";
@@ -51,7 +52,7 @@ export function generateRecurringSessions(opts: GenerateOptions): GenerateResult
 
   while (cursor <= end) {
     const isoWeekday = (cursor.getDay() + 6) % 7;
-    if (opts.weekdays.includes(isoWeekday)) {
+    if (opts.weekdays.includes(isoWeekday) && !isClosedDay(toDateKey(cursor))) {
       const date = toDateKey(cursor);
       const clash = existing.find(
         // Solo se omite si ya hay una clase de la MISMA plantilla a esa hora: dos clases
