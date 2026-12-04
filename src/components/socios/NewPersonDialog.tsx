@@ -30,7 +30,8 @@ import { todayKey } from "@/lib/memberData";
 import { formatPlanPrice } from "@/lib/format";
 import { limitReached } from "@/lib/plans";
 import { buildInvitationLink, createInvitation } from "@/lib/services/invitations.service";
-import { assignMembership } from "@/lib/services/membership.service";
+import { assignMembership, registerPayment } from "@/lib/services/membership.service";
+import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/types";
 import { membershipPlansRepoFor } from "@/lib/storage/repositories/membershipPlans.repo";
 import { usersRepo } from "@/lib/storage/repositories/users.repo";
 import { UpgradeDialog } from "@/components/plan/UpgradeDialog";
@@ -53,6 +54,9 @@ export function NewPersonDialog({
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [planId, setPlanId] = useState("");
+  // Si ya pagó, el plan arranca hoy; si no, queda "Pendiente de pago" hasta que se registre el pago.
+  const [paidNow, setPaidNow] = useState(false);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>("efectivo");
   const [byWhatsapp, setByWhatsapp] = useState(true);
   const [byEmail, setByEmail] = useState(true);
   const [done, setDone] = useState<{
@@ -77,12 +81,15 @@ export function NewPersonDialog({
       setEmail("");
       setBirthDate("");
       setPlanId("");
+      setPaidNow(false);
+      setPayMethod("efectivo");
       setByWhatsapp(true);
       setByEmail(true);
       setDone(null);
     }
   }, [open]);
 
+  const selectedPlan = plans.find((p) => p.id === planId);
   const hasPhone = phone.replace(/\D/g, "").length >= 8;
   const hasEmail = /^\S+@\S+\.\S+$/.test(email.trim());
   const sendWa = byWhatsapp && hasPhone;
@@ -108,8 +115,20 @@ export function NewPersonDialog({
       });
       memberId = u.id;
       if (planId) {
-        const r = assignMembership(u.id, planId, new Date());
+        const plan = plans.find((p) => p.id === planId);
+        const paid = paidNow && !!plan && plan.priceMonthly > 0;
+        const r = assignMembership(u.id, planId, new Date(), { pending: !paid });
         if (!r.ok) toast.error(r.reason);
+        else if (paid && plan && r.membership) {
+          registerPayment({
+            userId: u.id,
+            membershipId: r.membership.id,
+            amount: plan.priceMonthly,
+            method: payMethod,
+            date: todayKey(),
+            notes: `Alta ${plan.name}`,
+          });
+        }
       }
     }
 
@@ -229,6 +248,28 @@ export function NewPersonDialog({
                           ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                  )}
+                  {(selectedPlan?.priceMonthly ?? 0) > 0 && (
+                    <div className="space-y-2 rounded-md border border-border p-3 sm:col-span-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm">
+                        <Checkbox checked={paidNow} onCheckedChange={(v) => setPaidNow(v === true)} />
+                        Ya pagó {formatPlanPrice(selectedPlan?.priceMonthly ?? 0)}: el plan arranca hoy
+                      </label>
+                      {paidNow ? (
+                        <Select value={payMethod} onValueChange={(v) => setPayMethod(v as PaymentMethod)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {(Object.keys(PAYMENT_METHOD_LABEL) as PaymentMethod[]).map((m) => (
+                              <SelectItem key={m} value={m}>{PAYMENT_METHOD_LABEL[m]}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          Queda pendiente de pago: el plan empieza a correr cuando registres el pago.
+                        </p>
+                      )}
                     </div>
                   )}
                 </>

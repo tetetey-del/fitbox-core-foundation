@@ -33,6 +33,7 @@ export function getActiveMembership(userId: string): Membership | null {
 export function getMembershipStatus(userId: string): MembershipUiStatus {
   const m = getActiveMembership(userId);
   if (!m) {
+    if (getPendingMembership(userId)) return "pending";
     // Podría existir una expirada
     const any = membershipsRepo.query({ userId }).find((x) => x.status !== "cancelled");
     return any ? "expired" : "none";
@@ -40,6 +41,18 @@ export function getMembershipStatus(userId: string): MembershipUiStatus {
   const days = daysBetween(new Date(), parseDateKey(m.endDate));
   if (days <= EXPIRING_SOON_DAYS) return "expiring_soon";
   return "active";
+}
+
+/** Plan asignado que todavía no se pagó (no corre hasta que se registra el pago). */
+export function getPendingMembership(userId: string): Membership | null {
+  const list = membershipsRepo.query({ userId, status: "pending" });
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return list[0] ?? null;
+}
+
+/** Vencimiento de un período del plan que empieza en `start`. */
+export function periodEnd(plan: MembershipPlan, start: Date): Date {
+  return addMonths(start, plan.durationMonths ?? 1);
 }
 
 export interface AssignResult {
@@ -53,10 +66,15 @@ export function hasUsedPlan(userId: string, planId: string): boolean {
   return membershipsRepo.query({ userId }).some((m) => m.planId === planId);
 }
 
+/**
+ * Asigna un plan. Con `pending: true` queda "Pendiente de pago": no corre ni deja reservar
+ * hasta que se registra el pago (ver activateOrRenew).
+ */
 export function assignMembership(
   userId: string,
   planId: string,
   startDate: Date,
+  opts: { pending?: boolean } = {},
 ): AssignResult {
   const tenantId = currentTenantId();
   if (!tenantId) return { ok: false, reason: "Sin sesión activa" };
@@ -66,65 +84,106 @@ export function assignMembership(
     return { ok: false, reason: `"${plan.name}" solo se puede usar una vez por persona y este socio ya lo usó` };
   }
 
-  // Expira cualquier membresía activa previa del mismo usuario
-  const previous = membershipsRepo.query({ userId, status: "active" });
-  previous.forEach((m) =>
-    membershipsRepo.update(m.id, { status: "expired", endDate: toDateKey(new Date()) }),
-  );
+  // Un plan pendiente anterior que no se pagó se reemplaza por el nuevo.
+  membershipsRepo
+    .query({ userId, status: "pending" })
+    .forEach((m) => membershipsRepo.update(m.id, { status: "cancelled" }));
 
-  const endDate = addMonths(startDate, plan.durationMonths ?? 1);
+  if (opts.pending && plan.priceMonthly > 0) {
+    const key = toDateKey(startDate);
+    const membership = membershipsRepo.create({
+      tenantId,
+      userId,
+      planId,
+      startDate: key,
+      endDate: key,
+      status: "pending",
+    });
+    return { ok: true, membership };
+  }
+
+  expireOthers(userId, toDateKey(startDate));
   const membership = membershipsRepo.create({
     tenantId,
     userId,
     planId,
     startDate: toDateKey(startDate),
-    endDate: toDateKey(endDate),
+    endDate: toDateKey(periodEnd(plan, startDate)),
     status: "active",
     creditsRemaining: plan.type === "credits" ? plan.creditsPerMonth : undefined,
   });
   return { ok: true, membership };
 }
 
-export interface RenewOptions {
-  registerPayment?: {
-    amount: number;
-    method: PaymentMethod;
-    notes?: string;
-  };
+/** Cierra los planes activos anteriores de la persona (al empezar uno nuevo). */
+function expireOthers(userId: string, startKey: string, keepId?: string) {
+  const today = toDateKey(new Date());
+  membershipsRepo
+    .query({ userId, status: "active" })
+    .filter((m) => m.id !== keepId)
+    .forEach((m) =>
+      membershipsRepo.update(m.id, {
+        status: "expired",
+        endDate: m.endDate < startKey ? m.endDate : startKey < today ? today : startKey,
+      }),
+    );
 }
 
-export function renewMembership(
-  membershipId: string,
-  opts: RenewOptions = {},
-): AssignResult {
-  const tenantId = currentTenantId();
-  if (!tenantId) return { ok: false, reason: "Sin sesión activa" };
+/**
+ * Fecha propuesta para el período nuevo al registrar un pago:
+ * - Pendiente de pago o cuota vencida → el día del pago.
+ * - Paga antes de vencer → cuando termina el período actual (no pierde días).
+ */
+export function suggestedPeriodStart(m: Membership, paymentDate: string): string {
+  if (m.status === "pending") return paymentDate;
+  return m.endDate >= paymentDate ? m.endDate : paymentDate;
+}
+
+/**
+ * Registrar el pago de la cuota: activa un plan pendiente o renueva uno activo/vencido.
+ * El período nuevo empieza en `startKey` (editable por la dueña) y vence según el plan.
+ */
+export function activateOrRenew(membershipId: string, startKey: string): AssignResult {
   const m = membershipsRepo.getById(membershipId);
   if (!m) return { ok: false, reason: "Membresía no encontrada" };
   const plan = membershipPlansRepo.getById(m.planId);
   if (!plan) return { ok: false, reason: "Plan no encontrado" };
+  const today = toDateKey(new Date());
+  const endKey = toDateKey(periodEnd(plan, parseDateKey(startKey)));
+  const credits = plan.type === "credits" ? plan.creditsPerMonth : undefined;
 
-  const base = parseDateKey(m.endDate) > new Date() ? parseDateKey(m.endDate) : new Date();
-  const newEnd = addMonths(base, plan.durationMonths ?? 1);
-  const updated = membershipsRepo.update(m.id, {
-    status: "active",
-    endDate: toDateKey(newEnd),
-    creditsRemaining: plan.type === "credits" ? plan.creditsPerMonth : undefined,
-  });
-
-  if (opts.registerPayment) {
-    paymentsRepo.create({
-      tenantId,
-      userId: m.userId,
-      membershipId: m.id,
-      amount: opts.registerPayment.amount,
-      method: opts.registerPayment.method,
-      date: toDateKey(new Date()),
-      notes: opts.registerPayment.notes,
+  // Paga por adelantado y el plan actual sigue corriendo: se alarga y se suman las clases.
+  const stillRunning = m.status === "active" && m.startDate <= today && m.endDate >= today;
+  if (stillRunning && startKey > today) {
+    const updated = membershipsRepo.update(m.id, {
+      endDate: endKey,
+      creditsRemaining:
+        credits !== undefined ? (m.creditsRemaining ?? 0) + credits : undefined,
     });
+    return { ok: true, membership: updated ?? undefined };
   }
 
+  expireOthers(m.userId, startKey, m.id);
+  const updated = membershipsRepo.update(m.id, {
+    status: "active",
+    startDate: startKey,
+    endDate: endKey,
+    creditsRemaining: credits,
+  });
   return { ok: true, membership: updated ?? undefined };
+}
+
+/** La membresía a la que corresponde cobrar la cuota: la pendiente, la activa o la última vencida. */
+export function membershipToCharge(userId: string): Membership | null {
+  const pending = getPendingMembership(userId);
+  if (pending) return pending;
+  const active = getActiveMembership(userId);
+  if (active) return active;
+  const list = membershipsRepo
+    .query({ userId })
+    .filter((m) => m.status !== "cancelled")
+    .sort((a, b) => b.endDate.localeCompare(a.endDate));
+  return list[0] ?? null;
 }
 
 export function cancelMembership(membershipId: string): boolean {

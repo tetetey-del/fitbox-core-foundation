@@ -65,7 +65,9 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
     if (fixed && plan.timesPerWeek && slots.length > plan.timesPerWeek) {
       return toast.error(`Su plan es de ${plan.timesPerWeek} días por semana: quita turnos`);
     }
-    const res = assignMembership(userId, plan.id, parseDateKey(startDate));
+    const paid = withPayment && plan.priceMonthly > 0;
+    // Sin pago registrado, el plan queda "Pendiente de pago" y no corre hasta que se cobre.
+    const res = assignMembership(userId, plan.id, parseDateKey(startDate), { pending: !paid });
     if (!res.ok || !res.membership) return toast.error(res.reason ?? "No se pudo asignar");
     if (fixed) setFixedSlots(res.membership.id, slots);
     if (withPayment && plan.priceMonthly > 0) {
@@ -78,7 +80,12 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
         notes: `Alta ${plan.name}`,
       });
     }
-    toast.success("Plan asignado");
+    toast.success(
+      plan.priceMonthly > 0 && !paid ? "Plan asignado: pendiente de pago" : "Plan asignado",
+      plan.priceMonthly > 0 && !paid
+        ? { description: "Empieza a correr cuando registres el pago." }
+        : undefined,
+    );
     notifyDataChanged();
     onOpenChange(false);
   };
@@ -128,10 +135,18 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
                 <FixedSlotsPicker value={slots} onChange={setSlots} max={plan.timesPerWeek} userId={userId} />
               </div>
             )}
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Fecha de inicio</Label>
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </div>
+            {(withPayment || (plan?.priceMonthly ?? 0) === 0) && (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Empieza el</Label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              </div>
+            )}
+            {(plan?.priceMonthly ?? 0) > 0 && !withPayment && (
+              <p className="text-xs text-muted-foreground">
+                Queda <strong>pendiente de pago</strong>: el plan empieza a correr el día que registres
+                el pago y hasta entonces no puede reservar.
+              </p>
+            )}
             {(plan?.priceMonthly ?? 0) > 0 && (
             <div className="flex items-center gap-2 pt-1">
               <Checkbox

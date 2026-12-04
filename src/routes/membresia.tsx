@@ -7,7 +7,7 @@ import { MembershipBadge } from "@/components/members/MembershipBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { describeSlots, isFixedMode } from "@/lib/services/fixedSlots.service";
 import { useDataVersion } from "@/lib/data-bus";
-import { getActiveMembership, getMembershipStatus, getPlan } from "@/lib/services/membership.service";
+import { getActiveMembership, getMembershipStatus, getPendingMembership, getPlan } from "@/lib/services/membership.service";
 import { paymentsRepo } from "@/lib/storage/repositories/payments.repo";
 import { membershipPlansRepo } from "@/lib/storage/repositories/membershipPlans.repo";
 import { daysBetween, formatDate, parseDateKey } from "@/lib/date";
@@ -49,6 +49,8 @@ function MembershipPage() {
   const daysLeft = membership ? daysBetween(new Date(), parseDateKey(membership.endDate)) : 0;
   const fee = getFeeDue(currentUser.id);
   const expiredFee = fee?.state === "expired" ? fee : null;
+  const pending = !membership ? getPendingMembership(currentUser.id) : null;
+  const pendingPlan = pending ? getPlan(pending.planId) : null;
 
   return (
     <AppLayout>
@@ -118,7 +120,14 @@ function MembershipPage() {
           ) : (
             <>
               <div className="text-xs uppercase tracking-wider opacity-80">Tu plan</div>
-              {expiredFee ? (
+              {pendingPlan ? (
+                <>
+                  <div className="mt-1 text-xl font-semibold">{pendingPlan.name} · pendiente de pago</div>
+                  <p className="mt-2 text-sm opacity-90">
+                    Tu plan empieza a correr cuando tu {currentTerms().place} registre el pago ({formatMoney(pendingPlan.priceMonthly)}). Hasta entonces no puedes {fixed ? "venir a tus turnos" : "reservar clases"}.
+                  </p>
+                </>
+              ) : expiredFee ? (
                 <>
                   <div className="mt-1 text-xl font-semibold">Tu cuota está vencida</div>
                   <p className="mt-2 text-sm opacity-90">
