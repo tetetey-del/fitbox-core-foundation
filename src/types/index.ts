@@ -167,6 +167,10 @@ export interface Invitation extends BaseEntity {
   email?: string;
   /** Móvil de la persona invitada, para mandarle la invitación por WhatsApp. */
   phone?: string;
+  /** Ficha del socio creada junto con la invitación (al aceptar, se usa esa ficha). */
+  memberId?: string;
+  /** false = no mandar la invitación por email aunque tenga email. */
+  sendEmail?: boolean;
   role: "coach" | "member";
   planId?: string;
   invitedBy: string;
