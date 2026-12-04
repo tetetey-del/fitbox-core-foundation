@@ -127,6 +127,7 @@ export function NewPersonDialog({
             method: payMethod,
             date: todayKey(),
             notes: `Alta ${plan.name}`,
+            undo: { membershipId: r.membership.id, prev: null },
           });
         }
       }

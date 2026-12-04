@@ -402,6 +402,14 @@ export interface Payment extends BaseEntity {
   date: string;
   method: PaymentMethod;
   notes?: string;
+  /**
+   * Si el pago activó o renovó un plan: cómo estaba el plan antes, para poder deshacerlo al
+   * eliminar el pago. `prev: null` = el plan se creó activo con este pago (vuelve a pendiente).
+   */
+  undo?: {
+    membershipId: string;
+    prev: Pick<Membership, "status" | "startDate" | "endDate" | "creditsRemaining"> | null;
+  };
 }
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {

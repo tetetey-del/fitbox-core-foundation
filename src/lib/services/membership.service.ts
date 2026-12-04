@@ -259,6 +259,7 @@ export function registerPayment(input: {
   date: string;
   method: PaymentMethod;
   notes?: string;
+  undo?: Payment["undo"];
 }): Payment | null {
   const tenantId = currentTenantId();
   if (!tenantId) return null;
@@ -276,4 +277,43 @@ export function paymentsOf(userId: string): Payment[] {
 export function hasPersonalTraining(userId: string): boolean {
   const m = getActiveMembership(userId);
   return !!(m && getPlan(m.planId)?.includesPrograms);
+}
+
+/** Cómo está un plan ahora (para guardarlo en el pago y poder deshacer la renovación). */
+export function membershipSnapshot(membershipId: string): NonNullable<Payment["undo"]>["prev"] {
+  const m = membershipsRepo.getById(membershipId);
+  if (!m) return null;
+  return { status: m.status, startDate: m.startDate, endDate: m.endDate, creditsRemaining: m.creditsRemaining };
+}
+
+/**
+ * ¿Se puede deshacer lo que hizo este pago en el plan? Solo si es el último pago que tocó ese plan
+ * (si después hubo otra renovación, deshacer este dejaría las fechas mal).
+ */
+export function canUndoPayment(p: Payment): boolean {
+  if (!p.undo) return false;
+  const m = membershipsRepo.getById(p.undo.membershipId);
+  if (!m || m.status === "cancelled") return false;
+  const later = paymentsRepo
+    .query({ userId: p.userId })
+    .some((o) => o.id !== p.id && o.undo?.membershipId === p.undo!.membershipId && o.createdAt > p.createdAt);
+  return !later;
+}
+
+/** Elimina un pago cobrado por error. Con `undoPlan`, el plan vuelve a como estaba antes del pago. */
+export function deletePayment(paymentId: string, opts: { undoPlan?: boolean } = {}): boolean {
+  const p = paymentsRepo.getById(paymentId);
+  if (!p) return false;
+  if (opts.undoPlan && p.undo && canUndoPayment(p)) {
+    const m = membershipsRepo.getById(p.undo.membershipId);
+    if (m) {
+      if (p.undo.prev) {
+        membershipsRepo.update(m.id, p.undo.prev);
+      } else {
+        // El plan se activó con este pago: vuelve a quedar pendiente de pago.
+        membershipsRepo.update(m.id, { status: "pending", endDate: m.startDate, creditsRemaining: undefined });
+      }
+    }
+  }
+  return paymentsRepo.remove(p.id);
 }
