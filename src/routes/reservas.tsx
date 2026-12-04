@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { isFixedMode } from "@/lib/services/fixedSlots.service";
+import { closedDayOn } from "@/lib/services/closedDays.service";
 import { FeeBanner } from "@/components/member/FeeBanner";
 import { hasMultipleLocations, inLocation, listLocations, locationName, sessionLocationId, userLocationId } from "@/lib/services/locations.service";
 import { WeekNavigator } from "@/components/classes/WeekNavigator";
@@ -236,10 +237,12 @@ function ReservasPage() {
   };
   const renderDayColumn = (d: Date, opts: { showHeader?: boolean } = { showHeader: true }) => {
     const key = toDateKey(d);
-    const items = byDay.get(key) ?? [];
+    const closed = closedDayOn(key);
+    // Día cerrado (festivo): no se muestran sus clases canceladas, solo el cartel.
+    const items = closed ? (byDay.get(key) ?? []).filter((s) => s.special && s.status !== "cancelled") : byDay.get(key) ?? [];
     const isToday = key === toDateKey(new Date());
     const showHeader = opts.showHeader !== false;
-    const wod = getPublishedWodByDate(key);
+    const wod = closedDayOn(key) ? null : getPublishedWodByDate(key);
     return (
       <div key={key} className="min-w-0">
         {showHeader && (
@@ -259,7 +262,17 @@ function ReservasPage() {
           </div>
         )}
         <div className="space-y-2">
-          {items.length === 0 && (
+          {closed && (
+            <div
+              className="rounded-md border p-4 text-center text-xs"
+              style={{ borderColor: "color-mix(in srgb, var(--brand) 40%, transparent)", backgroundColor: "color-mix(in srgb, var(--brand) 8%, transparent)" }}
+            >
+              <div className="font-semibold">{items.length ? "Horario especial" : "Cerrado"}</div>
+              {closed.reason && <div className="mt-0.5 text-muted-foreground">{closed.reason}</div>}
+              {items.length > 0 && <div className="mt-0.5 text-muted-foreground">Solo estas clases:</div>}
+            </div>
+          )}
+          {!closed && items.length === 0 && (
             <div className="rounded-md border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
               Sin clases programadas
             </div>
