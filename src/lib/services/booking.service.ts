@@ -12,7 +12,7 @@ import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.re
 import { tenantsRepo } from "@/lib/storage/repositories/tenants.repo";
 import { fixedBookingsFor, isFixedMode, toggleFixedCheckIn } from "./fixedSlots.service";
 import { hoursBetween, sessionStart, formatDate, formatLongDay, addDays, toDateKey } from "@/lib/date";
-import { consumeCredit, inspectCredits, refundCredit } from "./membership.service";
+import { consumeCredit, getPendingMembership, inspectCredits, refundCredit } from "./membership.service";
 import { notify } from "./notifications.service";
 import { getFeeDue, shortDate } from "./fees.service";
 import { currentTerms } from "@/lib/placeTerms";
@@ -200,6 +200,9 @@ export function bookSession(
   if (!opts.bypassCredits) {
     const check = inspectCredits(userId);
     if (!check.hasMembership) {
+      if (getPendingMembership(userId)) {
+        return { ok: false, reason: `Tu plan empieza cuando el ${currentTerms().place} registre tu pago. Hasta entonces no puedes reservar.` };
+      }
       const due = getFeeDue(userId);
       if (due?.state === "expired") {
         return { ok: false, reason: `Tu cuota venció el ${shortDate(due.endDate)}. Renuévala en el ${currentTerms().place} para volver a reservar.` };

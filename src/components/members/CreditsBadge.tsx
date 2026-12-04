@@ -1,10 +1,12 @@
 import { Infinity as InfIcon, Zap } from "lucide-react";
-import { inspectCredits } from "@/lib/services/membership.service";
+import { getPendingMembership, inspectCredits } from "@/lib/services/membership.service";
 import { cn } from "@/lib/utils";
 
 export function CreditsBadge({ userId, className }: { userId: string; className?: string }) {
   const check = inspectCredits(userId);
   if (!check.hasMembership) {
+    // "Pendiente de pago" ya lo dice el otro distintivo.
+    if (getPendingMembership(userId)) return null;
     return (
       <span
         className={cn(

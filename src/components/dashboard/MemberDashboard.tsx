@@ -123,6 +123,11 @@ export function MemberDashboard({ userId, membership, membershipStatus, plan }: 
                 Vigencia: {formatDate(membership.startDate)} → {formatDate(membership.endDate)}
               </div>
             </>
+          ) : membershipStatus === "pending" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Tu plan empieza cuando se registre el pago.</span>
+              <MembershipBadge status="pending" />
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">Sin plan activo.</p>
           )}

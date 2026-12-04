@@ -7,7 +7,7 @@ import { bookingsRepo } from "@/lib/storage/repositories/bookings.repo";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";
 import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.repo";
 import { hasSessionStarted } from "@/lib/services/booking.service";
-import { getActiveMembership, getPlan } from "@/lib/services/membership.service";
+import { getActiveMembership, getPlan, getPendingMembership } from "@/lib/services/membership.service";
 import { formatLongDay } from "@/lib/date";
 import { isFixedMode, nextFixedSessions } from "@/lib/services/fixedSlots.service";
 
@@ -31,7 +31,7 @@ export function MemberHero() {
   const membership = getActiveMembership(currentUser.id);
   const plan = membership ? getPlan(membership.planId) : null;
   const credits =
-    !plan ? "Sin plan activo"
+    !plan ? (getPendingMembership(currentUser.id) ? "Plan pendiente de pago" : "Sin plan activo")
     : fixed
       ? plan.timesPerWeek ? `${plan.timesPerWeek} ${plan.timesPerWeek === 1 ? "día" : "días"} por semana` : plan.name
     : plan.type === "credits"

@@ -62,12 +62,13 @@ import { NewPersonDialog } from "@/components/socios/NewPersonDialog";
 
 export const Route = createFileRoute("/socios")({ component: SociosPage });
 
-const FILTERS: (MembershipUiStatus | "all")[] = ["all", "active", "expiring_soon", "expired", "none"];
+const FILTERS: (MembershipUiStatus | "all")[] = ["all", "active", "expiring_soon", "expired", "pending", "none"];
 const FILTER_LABEL: Record<(typeof FILTERS)[number], string> = {
   all: "Todos",
   active: MEMBERSHIP_UI_LABEL.active,
   expiring_soon: MEMBERSHIP_UI_LABEL.expiring_soon,
   expired: MEMBERSHIP_UI_LABEL.expired,
+  pending: MEMBERSHIP_UI_LABEL.pending,
   none: MEMBERSHIP_UI_LABEL.none,
 };
 

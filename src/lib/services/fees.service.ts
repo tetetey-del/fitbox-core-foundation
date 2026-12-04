@@ -37,7 +37,7 @@ export function isRecurringFee(plan: MembershipPlan | null | undefined): plan is
 
 /** La última membresía de la persona (la que manda para saber si debe la cuota). */
 export function latestMembership(userId: string): Membership | null {
-  const list = membershipsRepo.query({ userId }).filter((m) => m.status !== "cancelled");
+  const list = membershipsRepo.query({ userId }).filter((m) => m.status !== "cancelled" && m.status !== "pending");
   list.sort((a, b) => b.endDate.localeCompare(a.endDate) || b.createdAt.localeCompare(a.createdAt));
   return list[0] ?? null;
 }

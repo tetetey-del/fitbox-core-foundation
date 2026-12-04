@@ -148,9 +148,10 @@ export async function acceptInvitation(input: AcceptInvitationInput) {
         planId: plan.id,
         startDate: toDateKey(start),
         endDate: toDateKey(planEndDate(plan, start)),
-        status: "active",
+        // Con precio, queda pendiente de pago hasta que la dueña registre el pago.
+        status: plan.priceMonthly > 0 ? "pending" : "active",
         creditsRemaining:
-          plan.type === "credits" ? plan.creditsPerMonth : undefined,
+          plan.type === "credits" && plan.priceMonthly <= 0 ? plan.creditsPerMonth : undefined,
       });
     }
   }

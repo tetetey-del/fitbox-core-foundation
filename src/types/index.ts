@@ -354,7 +354,8 @@ export const PLAN_DURATION_LABEL: Record<number, string> = {
   12: "Anual",
 };
 
-export type MembershipStatus = "active" | "expired" | "cancelled";
+/** "pending" = asignado pero sin pagar: no corre hasta que se registra el pago. */
+export type MembershipStatus = "active" | "expired" | "cancelled" | "pending";
 
 export interface Membership extends BaseEntity {
   tenantId: string;
@@ -381,6 +382,7 @@ export type MembershipUiStatus =
   | "active"
   | "expiring_soon"
   | "expired"
+  | "pending"
   | "none";
 
 export type PaymentMethod = "efectivo" | "tarjeta" | "transferencia" | "domiciliacion" | "otro";
@@ -407,6 +409,7 @@ export const MEMBERSHIP_UI_LABEL: Record<MembershipUiStatus, string> = {
   active: "Activo",
   expiring_soon: "Expira pronto",
   expired: "Expirado",
+  pending: "Pendiente de pago",
   none: "Sin plan",
 };
 

@@ -11,6 +11,7 @@ import type { User } from "@/types";
 import {
   getActiveMembership,
   getMembershipStatus,
+  membershipToCharge,
   getPlan,
 } from "@/lib/services/membership.service";
 import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
@@ -114,7 +115,11 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
           <Separator />
           <MemberNotesTab memberId={user.id} />
           <Separator />
-          <MemberMembershipTab userId={user.id} onAssign={() => setAssigning(true)} />
+          <MemberMembershipTab
+            userId={user.id}
+            onAssign={() => setAssigning(true)}
+            onPay={() => setPaying(true)}
+          />
           <Separator />
           <MemberPaymentsTab userId={user.id} onNewPayment={() => setPaying(true)} />
           <Separator />
@@ -134,8 +139,7 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
         open={paying}
         onOpenChange={setPaying}
         userId={user.id}
-        membershipId={membership?.id}
-        defaultAmount={plan?.priceMonthly}
+        membershipId={membershipToCharge(user.id)?.id}
       />
     </>
   );

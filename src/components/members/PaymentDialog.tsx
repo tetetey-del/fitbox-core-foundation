@@ -21,8 +21,17 @@ import {
 import type { PaymentMethod } from "@/types";
 import { currencySymbol } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL } from "@/types";
-import { toDateKey } from "@/lib/date";
-import { registerPayment } from "@/lib/services/membership.service";
+import { formatDate, parseDateKey, toDateKey } from "@/lib/date";
+import {
+  activateOrRenew,
+  getPlan,
+  membershipToCharge,
+  periodEnd,
+  registerPayment,
+  suggestedPeriodStart,
+} from "@/lib/services/membership.service";
+import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
+import { Checkbox } from "@/components/ui/checkbox";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { NumberInput } from "@/components/ui/number-input";
 
@@ -45,27 +54,59 @@ export function PaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>("tarjeta");
   const [date, setDate] = useState(toDateKey(new Date()));
   const [notes, setNotes] = useState("");
+  // Cuota: el pago activa el plan pendiente o renueva el período (desde una fecha editable).
+  const target = open
+    ? (membershipId ? membershipsRepo.getById(membershipId) : null) ?? membershipToCharge(userId)
+    : null;
+  const plan = target ? getPlan(target.planId) : null;
+  const canBeFee = !!target && !!plan && plan.priceMonthly > 0;
+  const [isFee, setIsFee] = useState(true);
+  const [start, setStart] = useState("");
+  const [startTouched, setStartTouched] = useState(false);
+  const suggested = target ? suggestedPeriodStart(target, date) : date;
+  const startKey = startTouched && start ? start : suggested;
+  const todayKey = toDateKey(new Date());
+  const early =
+    !!target &&
+    target.status === "active" &&
+    target.startDate <= todayKey &&
+    target.endDate >= todayKey &&
+    startKey > todayKey;
+  const endKey = plan && startKey ? toDateKey(periodEnd(plan, parseDateKey(startKey))) : "";
 
   useEffect(() => {
     if (open) {
-      setAmount(defaultAmount ?? 0);
+      setAmount(defaultAmount ?? plan?.priceMonthly ?? 0);
       setMethod("tarjeta");
       setDate(toDateKey(new Date()));
       setNotes("");
+      setIsFee(true);
+      setStart("");
+      setStartTouched(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultAmount]);
 
   const submit = () => {
     if (amount <= 0) return toast.error("El importe debe ser mayor que 0");
+    const fee = canBeFee && isFee && target && plan;
     registerPayment({
       userId,
-      membershipId,
+      membershipId: target?.id ?? membershipId,
       amount,
       method,
       date,
-      notes: notes || undefined,
+      notes: notes || (fee ? `Cuota ${plan.name}` : undefined),
     });
-    toast.success("Pago registrado");
+    if (fee) {
+      const res = activateOrRenew(target.id, startKey);
+      if (!res.ok) return toast.error(res.reason ?? "No se pudo renovar");
+      toast.success(target.status === "pending" ? "Pago registrado y plan activado" : "Pago registrado y cuota renovada", {
+        description: `${plan.name}: del ${formatDate(startKey)} al ${formatDate(endKey)}.`,
+      });
+    } else {
+      toast.success("Pago registrado");
+    }
     notifyDataChanged();
     onOpenChange(false);
   };
@@ -103,6 +144,39 @@ export function PaymentDialog({
             <Label className="text-xs text-muted-foreground">Fecha</Label>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
+          {canBeFee && plan && (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox checked={isFee} onCheckedChange={(v) => setIsFee(v === true)} />
+                {target?.status === "pending"
+                  ? `Es la cuota de ${plan.name}: activa el plan`
+                  : `Es la cuota de ${plan.name}: renueva el plan`}
+              </label>
+              {isFee && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">El período nuevo empieza el</Label>
+                  <Input
+                    type="date"
+                    value={startKey}
+                    onChange={(e) => {
+                      setStart(e.target.value);
+                      setStartTouched(true);
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {endKey && `Vence el ${formatDate(endKey)}.`}
+                    {early
+                      ? " Paga antes de vencer: el mes nuevo sigue cuando termina el actual."
+                      : ""}
+                    {plan.type === "credits" &&
+                      (early
+                        ? ` Se le suman ${plan.creditsPerMonth} clases.`
+                        : ` Arranca con ${plan.creditsPerMonth} clases.`)}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Notas</Label>
             <Textarea

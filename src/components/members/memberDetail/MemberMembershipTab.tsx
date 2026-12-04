@@ -3,14 +3,14 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { describeSlots, isFixedMode } from "@/lib/services/fixedSlots.service";
 import { EditFixedSlotsDialog } from "../FixedSlotsPicker";
-import { Ban, CalendarClock, Minus, Plus, RotateCcw } from "lucide-react";
+import { Ban, CalendarClock, Minus, Plus, RotateCcw, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   adjustCredits,
   cancelMembership,
   getActiveMembership,
+  getPendingMembership,
   getPlan,
-  renewMembership,
 } from "@/lib/services/membership.service";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { formatDate } from "@/lib/date";
@@ -20,10 +20,12 @@ import { getFeeDue } from "@/lib/services/fees.service";
 interface Props {
   userId: string;
   onAssign: () => void;
+  /** Abre "Registrar pago" (activa un plan pendiente o renueva la cuota). */
+  onPay: () => void;
 }
 
 /** Bloque de membresía actual: mostrar plan/vigencia y acciones renovar/cancelar. */
-export function MemberMembershipTab({ userId, onAssign }: Props) {
+export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
   const { currentTenant } = useAuth();
   const fixed = isFixedMode(currentTenant);
   const [editingSlots, setEditingSlots] = useState(false);
@@ -32,30 +34,8 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
   // Cuota vencida sin renovar: se puede cobrar y renovar desde aquí.
   const fee = getFeeDue(userId);
   const expired = !membership && fee?.state === "expired" ? fee : null;
-
-  const handleRenewExpired = () => {
-    if (!expired) return;
-    const res = renewMembership(expired.membership.id, {
-      registerPayment: { amount: expired.amount, method: "efectivo", notes: `Renovación ${expired.plan.name}` },
-    });
-    if (!res.ok) return toast.error(res.reason ?? "No se pudo renovar");
-    toast.success("Cuota cobrada y renovada", { description: "Ya puede volver a reservar." });
-    notifyDataChanged();
-  };
-
-  const handleRenew = () => {
-    if (!membership || !plan) return;
-    const res = renewMembership(membership.id, {
-      registerPayment: {
-        amount: plan.priceMonthly,
-        method: "tarjeta",
-        notes: `Renovación ${plan.name}`,
-      },
-    });
-    if (!res.ok) return toast.error(res.reason ?? "No se pudo renovar");
-    toast.success("Membresía renovada y pago registrado");
-    notifyDataChanged();
-  };
+  const pending = !membership ? getPendingMembership(userId) : null;
+  const pendingPlan = pending ? getPlan(pending.planId) : null;
 
   const handleAdjust = (delta: number) => {
     const res = adjustCredits(userId, delta);
@@ -85,7 +65,7 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
           </Button>
           {membership && (
             <>
-              <Button variant="outline" size="sm" onClick={handleRenew}>
+              <Button variant="outline" size="sm" onClick={onPay}>
                 <RotateCcw className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
                 Renovar
               </Button>
@@ -167,9 +147,20 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
           <div className="text-muted-foreground mt-1">
             Venció el {formatDate(expired.endDate)} ({formatMoney(expired.amount)}). {fixed ? "Hasta renovarla, no figura en sus turnos." : "No puede reservar hasta renovarla."}
           </div>
-          <Button size="sm" className="mt-3" onClick={handleRenewExpired}>
+          <Button size="sm" className="mt-3" onClick={onPay}>
             <RotateCcw className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
             Cobrar {formatMoney(expired.amount)} y renovar
+          </Button>
+        </div>
+      ) : pending && pendingPlan ? (
+        <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-4 text-sm">
+          <div className="font-medium">Pendiente de pago · {pendingPlan.name}</div>
+          <div className="text-muted-foreground mt-1">
+            El plan empieza a correr cuando registres el pago ({formatMoney(pendingPlan.priceMonthly)}). Hasta entonces no puede reservar.
+          </div>
+          <Button size="sm" className="mt-3" onClick={onPay}>
+            <Wallet className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
+            Registrar pago y activar
           </Button>
         </div>
       ) : (
