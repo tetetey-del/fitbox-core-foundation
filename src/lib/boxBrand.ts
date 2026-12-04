@@ -209,33 +209,58 @@ function analyzeLogo(img: HTMLImageElement): LogoInfo {
   const N = W * H;
   const content = new Uint8Array(N);
   for (let k = 0; k < N; k++) content[k] = isContent(k * 4) ? 1 : 0;
+  // Lo pegado al borde se descarta solo si es un marco o sombra: algo que recorre buena parte
+  // del borde o que cruza casi toda la imagen. Una letra o un dibujo que apenas toca el borde
+  // (por ejemplo, la letra más alta de un texto en arco) se queda.
   const edge = new Uint8Array(N);
-  const stack: number[] = [];
-  const seed = (k: number) => {
-    if (content[k] && !edge[k]) {
-      edge[k] = 1;
-      stack.push(k);
+  const seen = new Uint8Array(N);
+  const perimeter = 2 * (W + H);
+  const onBorder = (x: number, y: number) => x === 0 || y === 0 || x === W - 1 || y === H - 1;
+  const flood = (start: number) => {
+    const comp: number[] = [];
+    const stack = [start];
+    seen[start] = 1;
+    let touch = 0, cMinX = W, cMaxX = -1, cMinY = H, cMaxY = -1;
+    while (stack.length) {
+      const k = stack.pop()!;
+      comp.push(k);
+      const x = k % W;
+      const y = (k - x) / W;
+      if (onBorder(x, y)) touch++;
+      if (x < cMinX) cMinX = x;
+      if (x > cMaxX) cMaxX = x;
+      if (y < cMinY) cMinY = y;
+      if (y > cMaxY) cMaxY = y;
+      const push = (n: number) => {
+        if (content[n] && !seen[n]) {
+          seen[n] = 1;
+          stack.push(n);
+        }
+      };
+      if (x > 0) push(k - 1);
+      if (x < W - 1) push(k + 1);
+      if (k >= W) push(k - W);
+      if (k < N - W) push(k + W);
     }
+    const spanW = (cMaxX - cMinX + 1) / W;
+    const spanH = (cMaxY - cMinY + 1) / H;
+    const isFrame = touch > perimeter * 0.15 || spanW > 0.9 || spanH > 0.9;
+    if (isFrame) for (const k of comp) edge[k] = 1;
   };
   for (let x = 0; x < W; x++) {
-    seed(x);
-    seed((H - 1) * W + x);
+    if (content[x] && !seen[x]) flood(x);
+    const b = (H - 1) * W + x;
+    if (content[b] && !seen[b]) flood(b);
   }
   for (let y = 0; y < H; y++) {
-    seed(y * W);
-    seed(y * W + W - 1);
-  }
-  while (stack.length) {
-    const k = stack.pop()!;
-    const x = k % W;
-    if (x > 0) seed(k - 1);
-    if (x < W - 1) seed(k + 1);
-    if (k >= W) seed(k - W);
-    if (k < N - W) seed(k + W);
+    const l = y * W;
+    if (content[l] && !seen[l]) flood(l);
+    const r = y * W + W - 1;
+    if (content[r] && !seen[r]) flood(r);
   }
   let inner = 0;
   for (let k = 0; k < N; k++) if (content[k] && !edge[k]) inner++;
-  // Si todo el dibujo toca el borde (logo a sangre), no se descarta nada.
+  // Si todo el dibujo es "marco" (logo a sangre), no se descarta nada.
   const dropEdge = inner > N * 0.01;
   const isInk = (k: number) => content[k] === 1 && !(dropEdge && edge[k]);
   let minX = W, minY = H, maxX = -1, maxY = -1;
@@ -325,7 +350,7 @@ async function iconPng(img: HTMLImageElement, size: number, style: AppIconStyle 
 }
 
 /** Versión del diseño de los íconos: si cambia, se vuelven a generar al guardar la apariencia. */
-export const APP_ICON_VERSION = "4";
+export const APP_ICON_VERSION = "5";
 
 /** Ícono de prueba (para ver cómo queda sin subirlo). */
 export async function renderAppIcon(logoDataUrl: string, size: number, style?: AppIconStyle): Promise<string> {
