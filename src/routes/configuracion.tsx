@@ -312,12 +312,16 @@ function ConfigPage() {
           </section>
 
           <LocationsSection />
+          <PlansSection />
           <AppearanceSection />
           <AppLinkSection />
           <ModulesSection />
-          <PlansSection />
           <DataSection />
 
+          {/* Plan de Kinflow y contacto de ayuda, después de los ajustes del gimnasio. */}
+          <PlanSection />
+
+          {/* Zona de peligro: al final de todo. */}
           <section className="space-y-4 rounded-lg border border-border bg-card p-6">
             <div>
               <h2 className="text-base font-semibold">Zona de peligro</h2>
@@ -348,9 +352,6 @@ function ConfigPage() {
               </AlertDialogContent>
             </AlertDialog>
           </section>
-
-          {/* Plan de Kinflow y contacto de ayuda: al final, después de los ajustes del gimnasio. */}
-          <PlanSection />
         </div>
       </RoleGate>
     </AppLayout>
