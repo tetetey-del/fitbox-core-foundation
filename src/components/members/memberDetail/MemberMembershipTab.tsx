@@ -1,5 +1,9 @@
+import { useState } from "react";
 import { toast } from "sonner";
-import { Ban, Minus, Plus, RotateCcw } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { describeSlots, isFixedMode } from "@/lib/services/fixedSlots.service";
+import { EditFixedSlotsDialog } from "../FixedSlotsPicker";
+import { Ban, CalendarClock, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   adjustCredits,
@@ -20,6 +24,9 @@ interface Props {
 
 /** Bloque de membresía actual: mostrar plan/vigencia y acciones renovar/cancelar. */
 export function MemberMembershipTab({ userId, onAssign }: Props) {
+  const { currentTenant } = useAuth();
+  const fixed = isFixedMode(currentTenant);
+  const [editingSlots, setEditingSlots] = useState(false);
   const membership = getActiveMembership(userId);
   const plan = membership ? getPlan(membership.planId) : null;
   // Cuota vencida sin renovar: se puede cobrar y renovar desde aquí.
@@ -98,12 +105,41 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
       {membership && plan ? (
         <div className="rounded-lg border border-border bg-card p-4 text-sm">
           <div className="font-medium">{plan.name}</div>
+          {fixed ? (
+            <div className="mt-2 space-y-1.5">
+              <div className="text-xs text-muted-foreground">
+                Turnos fijos{plan.timesPerWeek ? ` · ${plan.timesPerWeek} ${plan.timesPerWeek === 1 ? "día" : "días"} por semana` : ""}
+              </div>
+              {membership.fixedSlots?.length ? (
+                <ul className="space-y-0.5">
+                  {describeSlots(membership.fixedSlots).map((d) => (
+                    <li key={d}>· {d}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-amber-400">Todavía no tiene días y horarios asignados.</p>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setEditingSlots(true)}>
+                <CalendarClock className="mr-1 h-3.5 w-3.5" strokeWidth={1.5} />
+                {membership.fixedSlots?.length ? "Cambiar turnos" : "Elegir turnos"}
+              </Button>
+              <EditFixedSlotsDialog
+                open={editingSlots}
+                onOpenChange={setEditingSlots}
+                membershipId={membership.id}
+                userId={userId}
+                initial={membership.fixedSlots ?? []}
+                max={plan.timesPerWeek}
+              />
+            </div>
+          ) : (
           <div className="text-muted-foreground mt-1">
             {plan.type === "unlimited"
               ? "Ilimitado"
               : `${membership.creditsRemaining ?? 0}/${plan.creditsPerMonth} créditos`}
           </div>
-          {plan.type === "credits" && (
+          )}
+          {!fixed && plan.type === "credits" && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">Ajustar créditos:</span>
               <Button
@@ -129,7 +165,7 @@ export function MemberMembershipTab({ userId, onAssign }: Props) {
         <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm">
           <div className="font-medium">Cuota vencida · {expired.plan.name}</div>
           <div className="text-muted-foreground mt-1">
-            Venció el {formatDate(expired.endDate)} ({formatMoney(expired.amount)}). No puede reservar hasta renovarla.
+            Venció el {formatDate(expired.endDate)} ({formatMoney(expired.amount)}). {fixed ? "Hasta renovarla, no figura en sus turnos." : "No puede reservar hasta renovarla."}
           </div>
           <Button size="sm" className="mt-3" onClick={handleRenewExpired}>
             <RotateCcw className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />

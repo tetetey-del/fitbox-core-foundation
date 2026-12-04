@@ -19,11 +19,14 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { membershipPlansRepo } from "@/lib/storage/repositories/membershipPlans.repo";
-import { assignMembership, hasUsedPlan } from "@/lib/services/membership.service";
+import { assignMembership, getActiveMembership, hasUsedPlan } from "@/lib/services/membership.service";
+import { isFixedMode, setFixedSlots } from "@/lib/services/fixedSlots.service";
+import { FixedSlotsPicker } from "./FixedSlotsPicker";
+import { useAuth } from "@/contexts/AuthContext";
 import { parseDateKey, toDateKey } from "@/lib/date";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { registerPayment } from "@/lib/services/membership.service";
-import type { PaymentMethod } from "@/types";
+import type { FixedSlot, PaymentMethod } from "@/types";
 import { formatMoney, formatPlanPrice } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL } from "@/types";
 
@@ -39,6 +42,10 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
   const [startDate, setStartDate] = useState(toDateKey(new Date()));
   const [withPayment, setWithPayment] = useState(true);
   const [method, setMethod] = useState<PaymentMethod>("tarjeta");
+  // Turnos fijos: al asignar el plan se eligen sus días y horarios.
+  const { currentTenant } = useAuth();
+  const fixed = isFixedMode(currentTenant);
+  const [slots, setSlots] = useState<FixedSlot[]>([]);
 
   useEffect(() => {
     if (open) {
@@ -46,15 +53,21 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
       setStartDate(toDateKey(new Date()));
       setWithPayment(true);
       setMethod("tarjeta");
+      // Si ya tenía turnos, se proponen los mismos.
+      setSlots(getActiveMembership(userId)?.fixedSlots ?? []);
     }
-  }, [open, plans]);
+  }, [open, plans, userId]);
 
   const plan = plans.find((p) => p.id === planId);
 
   const submit = () => {
     if (!plan) return toast.error("Selecciona un plan");
+    if (fixed && plan.timesPerWeek && slots.length > plan.timesPerWeek) {
+      return toast.error(`Su plan es de ${plan.timesPerWeek} días por semana: quita turnos`);
+    }
     const res = assignMembership(userId, plan.id, parseDateKey(startDate));
     if (!res.ok || !res.membership) return toast.error(res.reason ?? "No se pudo asignar");
+    if (fixed) setFixedSlots(res.membership.id, slots);
     if (withPayment && plan.priceMonthly > 0) {
       registerPayment({
         userId,
@@ -72,7 +85,7 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Asignar plan</DialogTitle>
         </DialogHeader>
@@ -94,13 +107,27 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
                       disabled={!!p.oncePerMember && hasUsedPlan(userId, p.id)}
                     >
                       {p.name} — {formatPlanPrice(p.priceMonthly)}
-                      {p.type === "credits" ? ` · ${p.creditsPerMonth} créditos` : " · Ilimitado"}
+                      {fixed
+                        ? p.timesPerWeek
+                          ? ` · ${p.timesPerWeek} días/semana`
+                          : ""
+                        : p.type === "credits"
+                          ? ` · ${p.creditsPerMonth} créditos`
+                          : " · Ilimitado"}
                       {p.oncePerMember && hasUsedPlan(userId, p.id) ? " · ya lo usó" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+            {fixed && plan && (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">
+                  Turnos fijos{plan.timesPerWeek ? ` (${plan.timesPerWeek} ${plan.timesPerWeek === 1 ? "día" : "días"} por semana)` : ""}
+                </Label>
+                <FixedSlotsPicker value={slots} onChange={setSlots} max={plan.timesPerWeek} userId={userId} />
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Fecha de inicio</Label>
               <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />

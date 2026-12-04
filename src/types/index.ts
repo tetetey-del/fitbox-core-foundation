@@ -56,6 +56,8 @@ export const CURRENCY_LABEL: Record<CurrencyCode, string> = {
 
 export interface TenantSettings {
   cancellationWindowHours: number;
+  /** Cómo se organizan las clases: con reservas (por defecto) o con turnos fijos (Pro y Business). */
+  attendanceMode?: "bookings" | "fixed";
   /** Cómo se llama el lugar en la app: gimnasio (por defecto), box, centro o estudio. */
   placeWord?: "gimnasio" | "box" | "centro" | "estudio";
   /**
@@ -281,6 +283,8 @@ export interface Booking extends BaseEntity {
   offerExpiresAt?: string;
   /** true si se le venció el plazo para confirmar. */
   offerExpired?: boolean;
+  /** Lugar de un turno fijo (no es una reserva guardada). */
+  fixed?: boolean;
 }
 
 export interface CheckIn extends BaseEntity {
@@ -322,6 +326,8 @@ export interface MembershipPlan extends BaseEntity {
   oncePerMember?: boolean;
   /** Si es true, el plan incluye entreno personalizado: el socio ve Rutinas y se le pueden asignar. */
   includesPrograms?: boolean;
+  /** Turnos fijos: cuántos días por semana tiene el socio (vacío = sin límite). */
+  timesPerWeek?: number;
   active: boolean;
 }
 
@@ -342,6 +348,17 @@ export interface Membership extends BaseEntity {
   endDate: string;
   status: MembershipStatus;
   creditsRemaining?: number;
+  /** Turnos fijos del socio (gimnasios que trabajan sin reservas). */
+  fixedSlots?: FixedSlot[];
+}
+
+/** Un turno fijo semanal: tal clase, tal día de la semana, a tal hora. */
+export interface FixedSlot {
+  templateId: string;
+  /** 0 = lunes … 6 = domingo */
+  weekday: number;
+  startTime: string;
+  locationId?: string;
 }
 
 export type MembershipUiStatus =

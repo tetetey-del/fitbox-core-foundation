@@ -25,6 +25,7 @@ import {
 } from "@/lib/services/booking.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { planAllows } from "@/lib/plans";
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
 import { notifyDataChanged, useDataVersion } from "@/lib/data-bus";
 import { AttendeesList } from "./sessionDetail/AttendeesList";
 import { classAlerts } from "@/lib/services/coachNotes.service";
@@ -67,7 +68,10 @@ export function SessionDetailSheet({
   const isAdmin = currentUser.role === "admin";
   // Los coaches pueden apuntar a alguien, pero solo en las clases del día.
   const isCoach = currentUser.role === "coach";
+  // Turnos fijos: no hay reservas; los socios con turno ya están en la lista.
+  const fixedMode = isFixedMode(currentTenant);
   const canAdd =
+    !fixedMode &&
     session.status !== "cancelled" && !hasSessionStarted(session) && (isAdmin || (isCoach && isTodaySession(session)));
 
   const alerts = isStaff ? classAlerts(session.date, occ.confirmed.map((b) => b.userId), planAllows(currentTenant, "coachNotes")) : undefined;
@@ -138,7 +142,13 @@ export function SessionDetailSheet({
           <OccupancyBar confirmed={occ.confirmed.length} capacity={occ.capacity} />
         </div>
 
-        {isCoach && !canAdd && session.status !== "cancelled" && !hasSessionStarted(session) && (
+        {fixedMode && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Turnos fijos: aparecen los socios que tienen esta clase en su horario. Los cambios de turno se hacen desde la ficha del socio.
+          </p>
+        )}
+
+        {!fixedMode && isCoach && !canAdd && session.status !== "cancelled" && !hasSessionStarted(session) && (
           <>
             <Separator className="my-5" />
             <p className="text-xs text-muted-foreground">
@@ -165,7 +175,7 @@ export function SessionDetailSheet({
           confirmed={occ.confirmed}
           userById={userById}
           isStaff={isStaff}
-          canRemove={isAdmin}
+          canRemove={isAdmin && !fixedMode}
           onCheckIn={handleCheckIn}
           onRemove={handleRemove}
           alerts={alerts}

@@ -20,6 +20,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/hooks/useModules";
 import { cn } from "@/lib/utils";
 
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
+
 interface NavItem {
   label: string;
   to: string;
@@ -57,9 +59,14 @@ export function Sidebar() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
   const source = role === "member" ? MEMBER_NAV : STAFF_NAV;
+  const fixedMode = isFixedMode(currentTenant);
   const items = source
     .filter((n) => isAny(n.roles))
-    .filter((n) => !n.module || modules[n.module]);
+    .filter((n) => !n.module || modules[n.module])
+    // Turnos fijos: el socio no reserva; ve sus turnos en Membresía.
+    .filter((n) => !(fixedMode && n.to === "/reservas" && n.roles.includes("member")))
+    .map((n) => (fixedMode && n.to === "/membresia" ? { ...n, label: "Mis turnos" } : n))
+    .map((n) => (fixedMode && n.to === "/reservas" ? { ...n, label: "Horario" } : n));
 
   return (
     <aside className="hidden md:flex flex-col w-60 border-r border-border bg-background">

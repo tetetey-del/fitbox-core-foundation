@@ -15,7 +15,8 @@ export type PlanFeature =
   | "health"
   | "coachNotes"
   | "wodCycles"
-  | "themes";
+  | "themes"
+  | "fixedSlots";
 
 export interface PlanInfo {
   id: PlanId;
@@ -30,7 +31,7 @@ export interface PlanInfo {
   highlights: string[];
 }
 
-const ALL_FEATURES: PlanFeature[] = ["prs", "challenges", "programs", "shop", "health", "coachNotes", "wodCycles", "themes"];
+const ALL_FEATURES: PlanFeature[] = ["prs", "challenges", "programs", "shop", "health", "coachNotes", "wodCycles", "themes", "fixedSlots"];
 
 export const PLANS: Record<PlanId, PlanInfo> = {
   starter: {
@@ -58,6 +59,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     highlights: [
       "Socios y coaches ilimitados",
       "Hasta 2 sedes",
+      "Turnos fijos (sin reservas), si lo prefieres",
       "Marcas y ranking",
       "Retos, rutinas, tienda y salud",
       "Notas del coach y ciclos de programación",
@@ -87,6 +89,7 @@ export const PLAN_FEATURE_LABEL: Record<PlanFeature, string> = {
   coachNotes: "Notas del coach",
   wodCycles: "Ciclos de programación",
   themes: "Colores y temas",
+  fixedSlots: "Turnos fijos",
 };
 
 /** Plan del box. Las demos y los boxes sin dato se tratan como Pro activo. */
