@@ -9,7 +9,8 @@ import { membershipsRepo } from "@/lib/storage/repositories/memberships.repo";
 import { membershipPlansRepo } from "@/lib/storage/repositories/membershipPlans.repo";
 import { paymentsRepo } from "@/lib/storage/repositories/payments.repo";
 import { sessionStore } from "@/lib/storage/session";
-import { addMonths, daysBetween, parseDateKey, toDateKey } from "@/lib/date";
+import { daysBetween, parseDateKey, toDateKey } from "@/lib/date";
+import { planEndDate } from "@/lib/planDuration";
 
 const EXPIRING_SOON_DAYS = 7;
 
@@ -52,7 +53,7 @@ export function getPendingMembership(userId: string): Membership | null {
 
 /** Vencimiento de un período del plan que empieza en `start`. */
 export function periodEnd(plan: MembershipPlan, start: Date): Date {
-  return addMonths(start, plan.durationMonths ?? 1);
+  return planEndDate(plan, start);
 }
 
 export interface AssignResult {

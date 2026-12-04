@@ -46,7 +46,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { clearAll } from "@/lib/storage/db";
 import type { CurrencyCode, MembershipPlan, PlanType, WodVisibility } from "@/types";
-import { CURRENCY_LABEL, PLAN_DURATION_LABEL, WOD_VISIBILITY_LABEL } from "@/types";
+import { CURRENCY_LABEL, WOD_VISIBILITY_LABEL, type PlanDurationUnit } from "@/types";
+import { durationFields, planDuration, planDurationLabel, planDurationPlain } from "@/lib/planDuration";
 import { currencySymbol, formatPlanPrice } from "@/lib/format";
 import { notifyDataChanged, useDataVersion } from "@/lib/data-bus";
 import { DataSection } from "@/components/config/DataSection";
@@ -340,7 +341,7 @@ function PlansSection() {
             <TableRow>
               <TableHead>Nombre</TableHead>
               <TableHead className="hidden sm:table-cell">Tipo</TableHead>
-              <TableHead className="hidden sm:table-cell">Créditos/mes</TableHead>
+              <TableHead className="hidden sm:table-cell">Clases</TableHead>
               <TableHead className="hidden sm:table-cell">Duración</TableHead>
               <TableHead>Precio</TableHead>
               <TableHead className="hidden sm:table-cell">Estado</TableHead>
@@ -367,7 +368,7 @@ function PlansSection() {
                       ? `${p.creditsPerMonth} ${p.creditsPerMonth === 1 ? "clase" : "clases"}`
                       : "Ilimitado"}
                     {" · "}
-                    {PLAN_DURATION_LABEL[p.durationMonths ?? 1] ?? `${p.durationMonths} meses`}
+                    {planDurationLabel(p)}
                     {p.timesPerWeek ? ` · ${p.timesPerWeek} ${p.timesPerWeek === 1 ? "día" : "días"} por semana` : ""}
                     {p.oncePerMember && " · 1 vez por persona"}
                     {p.includesPrograms && " · Con entreno personalizado"}
@@ -381,7 +382,7 @@ function PlansSection() {
                   {p.type === "credits" ? p.creditsPerMonth : "—"}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
-                  {PLAN_DURATION_LABEL[p.durationMonths ?? 1] ?? `${p.durationMonths} meses`}
+                  {planDurationLabel(p)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{formatPlanPrice(p.priceMonthly)}</TableCell>
                 <TableCell className="hidden sm:table-cell">
@@ -444,6 +445,7 @@ function PlanDialog({
   const [price, setPrice] = useState<number>(0);
   const [credits, setCredits] = useState<number>(8);
   const [duration, setDuration] = useState<number>(1);
+  const [unit, setUnit] = useState<PlanDurationUnit>("months");
   const [oncePerMember, setOncePerMember] = useState(false);
   const [includesPrograms, setIncludesPrograms] = useState(false);
   const [active, setActive] = useState(true);
@@ -457,7 +459,9 @@ function PlanDialog({
       setType(initial?.type ?? "unlimited");
       setPrice(initial?.priceMonthly ?? 0);
       setCredits(initial?.creditsPerMonth ?? 8);
-      setDuration(initial?.durationMonths ?? 1);
+      const d = planDuration(initial ?? {});
+      setDuration(d.count);
+      setUnit(d.unit);
       setOncePerMember(initial?.oncePerMember ?? false);
       setIncludesPrograms(initial?.includesPrograms ?? false);
       setActive(initial?.active ?? true);
@@ -478,8 +482,8 @@ function PlanDialog({
       priceMonthly: Number(price),
       type: realType,
       creditsPerMonth: realType === "credits" ? Number(credits) : undefined,
-      // Los planes por créditos son mensuales; los ilimitados pueden durar más.
-      durationMonths: realType === "credits" ? 1 : duration,
+      // Duración en días, semanas o meses (por ejemplo, un bono de 10 clases por 30 días).
+      ...durationFields(unit, duration),
       ...(fixed ? { timesPerWeek: Math.max(0, Math.floor(timesPerWeek || 0)) || undefined } : {}),
       oncePerMember,
       includesPrograms,
@@ -542,22 +546,30 @@ function PlanDialog({
               Turnos fijos: al asignar este plan eliges sus {timesPerWeek || "…"} días y horarios. 0 = los que quiera.
             </p>
           )}
-          {(fixed || type === "unlimited") && (
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Duración</Label>
-              <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v))}>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Duración</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <NumberInput
+                min={1}
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+              />
+              <Select value={unit} onValueChange={(v) => setUnit(v as PlanDurationUnit)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {Object.entries(PLAN_DURATION_LABEL).map(([m, label]) => (
-                    <SelectItem key={m} value={m}>{label}</SelectItem>
-                  ))}
+                  <SelectItem value="days">{duration === 1 ? "Día" : "Días"}</SelectItem>
+                  <SelectItem value="weeks">{duration === 1 ? "Semana" : "Semanas"}</SelectItem>
+                  <SelectItem value="months">{duration === 1 ? "Mes" : "Meses"}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          )}
+            <p className="text-xs text-muted-foreground">
+              Vence {planDurationPlain(durationFields(unit, duration))} después de asignarlo.
+            </p>
+          </div>
           {!fixed && type === "credits" && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Créditos por mes</Label>
+              <Label className="text-xs text-muted-foreground">Clases incluidas</Label>
               <NumberInput
                 min={1}
                 value={credits}

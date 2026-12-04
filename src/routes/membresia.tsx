@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { isNonMonthly, planDurationLabel } from "@/lib/planDuration";
 import { useEffect } from "react";
 import { BadgeCheck, CalendarClock, Receipt, Ticket } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
@@ -12,7 +13,7 @@ import { paymentsRepo } from "@/lib/storage/repositories/payments.repo";
 import { membershipPlansRepo } from "@/lib/storage/repositories/membershipPlans.repo";
 import { daysBetween, formatDate, parseDateKey } from "@/lib/date";
 import { formatMoney, formatPlanPrice } from "@/lib/format";
-import { PAYMENT_METHOD_LABEL, PLAN_DURATION_LABEL } from "@/types";
+import { PAYMENT_METHOD_LABEL } from "@/types";
 import { currentTerms } from "@/lib/placeTerms";
 import { getFeeDue } from "@/lib/services/fees.service";
 
@@ -201,8 +202,8 @@ function MembershipPage() {
                         </span>
                       )}
                     </div>
-                    {p.durationMonths && p.durationMonths > 1 && (
-                      <div className="text-xs text-muted-foreground">{PLAN_DURATION_LABEL[p.durationMonths] ?? `${p.durationMonths} meses`}</div>
+                    {isNonMonthly(p) && (
+                      <div className="text-xs text-muted-foreground">{planDurationLabel(p)}</div>
                     )}
                   </div>
                   <div className="shrink-0 font-medium">{formatPlanPrice(p.priceMonthly)}</div>
