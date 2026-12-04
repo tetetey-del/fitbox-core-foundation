@@ -65,7 +65,7 @@ function RutinasPage() {
   const isStaff = currentUser.role === "admin" || currentUser.role === "coach";
   return (
     <AppLayout>
-      <PageHeader title="Rutinas" description="Programas semanales para socios." />
+      <PageHeader help={isStaff ? (currentUser.role === "admin" ? "extras" : "coach-entreno") : undefined} title="Rutinas" description="Programas semanales para socios." />
       {isStaff ? (
         <StaffView />
       ) : hasPersonalTraining(currentUser.id) ? (

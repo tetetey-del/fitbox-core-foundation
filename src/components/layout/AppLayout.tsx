@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { AlertOctagon } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { AlertOctagon, HelpCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
@@ -101,15 +101,31 @@ export function PageHeader({
   title,
   description,
   children,
+  help,
 }: {
   title: string;
   description?: string;
   children?: React.ReactNode;
+  /** Sección de la Ayuda que explica esta pantalla: muestra un "?" al lado del título. */
+  help?: string;
 }) {
   return (
     <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-foreground">
+          {title}
+          {help && (
+            <Link
+              to="/ayuda"
+              hash={help}
+              aria-label="Ayuda sobre esta pantalla"
+              title="Ayuda sobre esta pantalla"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground print:hidden"
+            >
+              <HelpCircle className="h-3.5 w-3.5" strokeWidth={2} />
+            </Link>
+          )}
+        </h1>
         <span aria-hidden className="mt-2 block h-1 w-10 rounded-full" style={{ backgroundColor: "var(--brand)" }} />
         {description && (
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>

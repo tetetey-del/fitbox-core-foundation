@@ -49,6 +49,7 @@ function DashboardPage() {
   return (
     <AppLayout>
       <PageHeader
+        help={isAdmin ? "empezar" : isCoach ? "coach-inicio" : "donde"}
         title={`Hola, ${currentUser?.name.split(" ")[0] ?? ""}`}
         description={`Panel de ${currentTenant?.name}`}
       />

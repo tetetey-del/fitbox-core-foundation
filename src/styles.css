@@ -128,3 +128,18 @@
   .fb-gradient-anim { animation: none; }
 }
 
+
+/* Ayuda → "Descargar PDF": se imprime solo el manual, en blanco y negro legible. */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  .help-page, .help-page * { visibility: visible; }
+  .help-page { position: absolute; left: 0; top: 0; width: 100%; max-width: none; color: #111 !important; }
+  .help-page * { color: #111 !important; box-shadow: none !important; }
+  .help-page .help-section, .help-page .help-index { background: #fff !important; border-color: #ddd !important; break-inside: auto; }
+  .help-page h2 { break-after: avoid; }
+  .help-page .help-img { break-inside: avoid; max-width: 70%; }
+  .help-page .help-img img { border-color: #ddd !important; }
+  .help-page .help-tip { background: #f5f5f5 !important; }
+}

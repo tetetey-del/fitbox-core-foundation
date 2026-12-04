@@ -14,8 +14,7 @@ import {
   ClipboardList,
   ShoppingBag,
   BadgeCheck,
-  LayoutGrid,
-} from "lucide-react";
+  LayoutGrid, LifeBuoy } from "lucide-react";
 import type { UserRole } from "@/types";
 import { useRole } from "@/hooks/useRole";
 import { useModules } from "@/hooks/useModules";
@@ -52,6 +51,7 @@ const STAFF_SECONDARY: NavItem[] = [
   { label: "Rutinas", to: "/rutinas", icon: ClipboardList, roles: ["admin", "coach"], module: "programs" },
   { label: "Tienda", to: "/tienda", icon: ShoppingBag, roles: ["admin"], module: "shop" },
   { label: "Configuración", to: "/configuracion", icon: Settings, roles: ["admin"] },
+  { label: "Ayuda", to: "/ayuda", icon: LifeBuoy, roles: ["admin", "coach"] },
 ];
 
 // Socio: cuatro secciones abajo. Membresía, retos, marcas y rutinas están en "Más"; Mi cuenta, en el avatar.

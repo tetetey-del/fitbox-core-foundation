@@ -89,6 +89,7 @@ function FeedPage() {
       <FeeBanner />
       <MemberHero />
       <PageHeader
+        help={currentUser?.role === "admin" ? "entreno" : isStaff ? "coach-entreno" : "donde"}
         title={isStaff ? "Feed" : `Novedades del ${currentTerms().place}`}
         description={`Avisos, consejos, recetas y ${currentTerms().wods} del ${currentTerms().place}.`}
       >

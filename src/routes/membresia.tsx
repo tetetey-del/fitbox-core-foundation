@@ -56,6 +56,7 @@ function MembershipPage() {
   return (
     <AppLayout>
       <PageHeader
+        help="membresia"
         title={fixed ? "Mis turnos" : "Mi membresía"}
         description={fixed ? "Tu plan, tus días y horarios y tus pagos." : "Tu plan, tus clases y tus pagos."}
       />

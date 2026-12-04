@@ -58,7 +58,7 @@ function TiendaPage() {
   if (!enabled || !currentUser) return null;
   return (
     <AppLayout>
-      <PageHeader title="Tienda" description={`Pide y recoge en el ${currentTerms().place}.`} />
+      <PageHeader help={currentUser.role === "admin" ? "extras" : undefined} title="Tienda" description={`Pide y recoge en el ${currentTerms().place}.`} />
       {currentUser.role === "admin" ? (
         <StaffShop />
       ) : currentUser.role === "coach" ? (

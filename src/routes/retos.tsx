@@ -74,7 +74,7 @@ function RetosPage() {
 
   return (
     <AppLayout>
-      <PageHeader title="Retos" description="Retos del mes de asistencia y benchmarks.">
+      <PageHeader help="extras" title="Retos" description="Retos del mes de asistencia y benchmarks.">
         {isStaff && (
           <Button onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4 mr-2" strokeWidth={1.5} />

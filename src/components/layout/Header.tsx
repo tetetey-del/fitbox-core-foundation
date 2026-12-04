@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { LogOut, User as UserIcon, ChevronDown, LifeBuoy, Shield } from "lucide-react";
+import { LogOut, User as UserIcon, ChevronDown, LifeBuoy, Shield, HelpCircle } from "lucide-react";
 import { usePlatformAdmin } from "@/lib/cloud/platform";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -111,6 +111,10 @@ export function Header() {
                 Mi plan y ayuda
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onClick={() => navigate({ to: "/ayuda" })}>
+              <HelpCircle className="h-4 w-4 mr-2" strokeWidth={1.5} />
+              Ayuda
+            </DropdownMenuItem>
             {platformAdmin && (
               <DropdownMenuItem onClick={() => navigate({ to: "/plataforma" })}>
                 <Shield className="h-4 w-4 mr-2" strokeWidth={1.5} />

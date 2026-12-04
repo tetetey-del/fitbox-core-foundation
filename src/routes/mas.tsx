@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
-import { Award, BadgeCheck, ClipboardList, LineChart, Trophy } from "lucide-react";
+import { Award, BadgeCheck, ClipboardList, LifeBuoy, LineChart, Trophy } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/hooks/useModules";
@@ -48,6 +48,13 @@ function MorePage() {
       hint: "Tus programas",
       icon: ClipboardList,
       color: "#38BDF8",
+    },
+    {
+      to: "/ayuda",
+      label: "Ayuda",
+      hint: "Cómo usar la app",
+      icon: LifeBuoy,
+      color: "#A78BFA",
     },
   ].filter(Boolean) as {
     to: string;
