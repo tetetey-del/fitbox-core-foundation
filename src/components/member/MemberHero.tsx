@@ -9,14 +9,18 @@ import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.re
 import { hasSessionStarted } from "@/lib/services/booking.service";
 import { getActiveMembership, getPlan } from "@/lib/services/membership.service";
 import { formatLongDay } from "@/lib/date";
+import { isFixedMode, nextFixedSessions } from "@/lib/services/fixedSlots.service";
 
 /** Saludo del socio arriba del Feed, con el color del box: próxima clase y clases disponibles. */
 export function MemberHero() {
-  const { currentUser } = useAuth();
+  const { currentUser, currentTenant } = useAuth();
   useDataVersion();
   if (!currentUser || currentUser.role !== "member") return null;
+  const fixed = isFixedMode(currentTenant);
 
-  const next = bookingsRepo
+  const next = fixed
+    ? nextFixedSessions(getActiveMembership(currentUser.id), 1)[0]
+    : bookingsRepo
     .query({ userId: currentUser.id })
     .filter((b) => b.status === "confirmed")
     .map((b) => classSessionsRepo.getById(b.sessionId))
@@ -28,6 +32,8 @@ export function MemberHero() {
   const plan = membership ? getPlan(membership.planId) : null;
   const credits =
     !plan ? "Sin plan activo"
+    : fixed
+      ? plan.timesPerWeek ? `${plan.timesPerWeek} ${plan.timesPerWeek === 1 ? "día" : "días"} por semana` : plan.name
     : plan.type === "credits"
       ? `${membership?.creditsRemaining ?? 0} ${membership?.creditsRemaining === 1 ? "clase disponible" : "clases disponibles"}`
       : "Clases ilimitadas";
@@ -54,15 +60,15 @@ export function MemberHero() {
               </span>
             </span>
           ) : (
-            <span>No tienes clases reservadas.</span>
+            <span>{fixed ? "Todavía no tienes turnos asignados." : "No tienes clases reservadas."}</span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
-            to="/reservas"
+            to={fixed ? "/membresia" : "/reservas"}
             className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#0E2A3A] shadow-sm"
           >
-            {next ? "Ver reservas" : "Reservar una clase"}
+            {fixed ? "Ver mis turnos" : next ? "Ver reservas" : "Reservar una clase"}
           </Link>
           <Link
             to="/membresia"

@@ -1,9 +1,11 @@
+import { useNavigate } from "@tanstack/react-router";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRequireModule } from "@/hooks/useRequireModule";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
 import { FeeBanner } from "@/components/member/FeeBanner";
 import { hasMultipleLocations, inLocation, listLocations, locationName, sessionLocationId, userLocationId } from "@/lib/services/locations.service";
 import { WeekNavigator } from "@/components/classes/WeekNavigator";
@@ -58,6 +60,12 @@ function ReservasPage() {
   useRequireModule("reservas");
   const { currentUser, currentTenant, tenantUsers } = useAuth();
   const dataVersion = useDataVersion();
+  const navigate = useNavigate();
+  // Turnos fijos: el socio no reserva; sus turnos están en Membresía.
+  const memberInFixed = currentUser?.role === "member" && isFixedMode(currentTenant);
+  useEffect(() => {
+    if (memberInFixed) navigate({ to: "/membresia" });
+  }, [memberInFixed, navigate]);
 
   const [monday, setMonday] = useState<Date>(() => startOfWeek(new Date()));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -307,8 +315,12 @@ function ReservasPage() {
     <AppLayout>
 
       <PageHeader
-        title="Reservas"
-        description="Calendario semanal de clases. Reserva, cancela o gestiona asistentes."
+        title={isFixedMode(currentTenant) ? "Horario" : "Reservas"}
+        description={
+          isFixedMode(currentTenant)
+            ? "Calendario semanal de clases con los socios que tienen turno fijo en cada una."
+            : "Calendario semanal de clases. Reserva, cancela o gestiona asistentes."
+        }
       />
 
       <FeeBanner />

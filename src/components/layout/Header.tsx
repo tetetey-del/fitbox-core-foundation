@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CreditsBadge } from "@/components/members/CreditsBadge";
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
 import { MembershipBadge } from "@/components/members/MembershipBadge";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { getMembershipStatus } from "@/lib/services/membership.service";
@@ -80,7 +81,7 @@ export function Header() {
         {isMember && status && (
           <>
             <MembershipBadge status={status} className="hidden sm:inline-flex" />
-            <CreditsBadge userId={currentUser.id} className="hidden sm:inline-flex" />
+            {!isFixedMode(currentTenant) && <CreditsBadge userId={currentUser.id} className="hidden sm:inline-flex" />}
           </>
         )}
         <NotificationBell />

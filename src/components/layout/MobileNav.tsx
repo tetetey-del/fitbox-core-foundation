@@ -28,6 +28,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
+import { useAuth } from "@/contexts/AuthContext";
+
 interface NavItem {
   label: string;
   to: string;
@@ -66,6 +69,8 @@ export function MobileNav() {
   const modules = useModules();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const [open, setOpen] = useState(false);
+  const { currentTenant } = useAuth();
+  const fixedMode = isFixedMode(currentTenant);
 
   const isMember = role === "member";
   const primaryRaw = isMember ? MEMBER_PRIMARY : STAFF_PRIMARY;
@@ -74,11 +79,18 @@ export function MobileNav() {
   const filt = (list: NavItem[]) =>
     list.filter((n) => isAny(n.roles)).filter((n) => !n.module || modules[n.module]);
   let primary = filt(primaryRaw);
-  if (isMember && !modules.shop) {
+  // Turnos fijos: el socio no reserva; en lugar de Reservas ve "Mis turnos" (su membresía).
+  if (isMember && fixedMode) {
+    primary = primary.map((n) =>
+      n.to === "/reservas" ? { label: "Mis turnos", to: "/membresia", icon: CalendarDays, roles: ["member"] as UserRole[] } : n,
+    );
+  }
+  if (isMember && !modules.shop && !fixedMode) {
     const i = primary.findIndex((n) => n.to === "/mas");
     primary = [...primary.slice(0, i), { label: "Membresía", to: "/membresia", icon: BadgeCheck, roles: ["member"] }, ...primary.slice(i)];
   }
   const secondary = filt(secondaryRaw);
+  if (!isMember && fixedMode) primary = primary.map((n) => (n.to === "/reservas" ? { ...n, label: "Horario" } : n));
 
   return (
     <>

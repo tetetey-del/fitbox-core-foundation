@@ -55,6 +55,9 @@ import { AppLinkSection } from "@/components/config/AppLinkSection";
 import { ModulesSection } from "@/components/config/ModulesSection";
 import { NumberInput } from "@/components/ui/number-input";
 import { PlanSection } from "@/components/plan/PlanSection";
+import { ProBadge } from "@/components/plan/UpgradeDialog";
+import { planAllows } from "@/lib/plans";
+import { isFixedMode } from "@/lib/services/fixedSlots.service";
 import { LocationsSection } from "@/components/config/LocationsSection";
 import { PLACE_WORDS, placeTerms, useTerms, type PlaceWord } from "@/lib/placeTerms";
 
@@ -69,6 +72,8 @@ function ConfigPage() {
     currentTenant?.settings?.cancellationWindowHours ?? 1,
   );
   const [bookingWindow, setBookingWindow] = useState(currentTenant?.settings?.bookingWindowDays ?? 0);
+  const [attendanceMode, setAttendanceMode] = useState<"bookings" | "fixed">(currentTenant?.settings?.attendanceMode ?? "bookings");
+  const canFixed = planAllows(currentTenant, "fixedSlots");
   const [multiPerDay, setMultiPerDay] = useState(currentTenant?.settings?.multipleBookingsPerDay ?? false);
   const [placeWord, setPlaceWord] = useState<PlaceWord>(placeTerms(currentTenant).word);
   const t = useTerms();
@@ -84,6 +89,7 @@ function ConfigPage() {
     setName(currentTenant.name);
     setCancellationWindow(currentTenant.settings?.cancellationWindowHours ?? 1);
     setBookingWindow(currentTenant.settings?.bookingWindowDays ?? 0);
+    setAttendanceMode(currentTenant.settings?.attendanceMode ?? "bookings");
     setMultiPerDay(currentTenant.settings?.multipleBookingsPerDay ?? false);
     setCurrency(currentTenant.settings?.currency ?? "EUR");
     setWodVisibility(currentTenant.settings?.wodVisibility ?? "visible");
@@ -98,6 +104,7 @@ function ConfigPage() {
         ...currentTenant.settings,
         cancellationWindowHours: cancellationWindow,
         bookingWindowDays: Math.max(0, Math.floor(bookingWindow || 0)),
+        attendanceMode,
         multipleBookingsPerDay: multiPerDay,
         currency,
         wodVisibility,
@@ -150,6 +157,44 @@ function ConfigPage() {
                   La app usa esta palabra en todos lados ({PLACE_WORDS.find((w) => w.id === placeWord)?.example}).
                 </p>
               </div>
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">¿Cómo se organizan las clases?</Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {([
+                    { id: "bookings", title: "Con reservas", desc: "Cada socio reserva sus clases desde la app (con créditos o pase libre)." },
+                    { id: "fixed", title: "Turnos fijos", desc: "Cada socio tiene sus días y horarios fijos (ej. martes y jueves a las 19). No se reserva nada." },
+                  ] as const).map((o) => {
+                    const disabled = o.id === "fixed" && !canFixed;
+                    const active = attendanceMode === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        disabled={disabled}
+                        aria-pressed={active}
+                        onClick={() => setAttendanceMode(o.id)}
+                        className={`rounded-md border p-3 text-left transition-colors disabled:opacity-60 ${
+                          active ? "border-[var(--brand)] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]" : "border-border hover:border-foreground/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 text-sm font-medium">
+                          {o.title}
+                          {disabled && <ProBadge />}
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">{o.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {attendanceMode === "fixed" && (
+                  <p className="text-xs text-muted-foreground">
+                    Los socios no ven Reservas: ven su plan, sus días y horarios y cuándo vence. Los turnos se eligen al asignar el plan
+                    (en la ficha del socio), y el coach ve en cada clase quién tiene turno ahí para pasar asistencia.
+                  </p>
+                )}
+              </div>
+              {attendanceMode === "bookings" && (
+                <>
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
                   Cancelar sin cargo hasta (horas antes de la clase)
@@ -191,6 +236,8 @@ function ConfigPage() {
                     : "0 = sin límite: pueden reservar cualquier clase publicada."}
                 </p>
               </div>
+                </>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Moneda</Label>
                 <Select value={currency} onValueChange={(v) => setCurrency(v as CurrencyCode)}>
@@ -321,6 +368,7 @@ function PlansSection() {
                       : "Ilimitado"}
                     {" · "}
                     {PLAN_DURATION_LABEL[p.durationMonths ?? 1] ?? `${p.durationMonths} meses`}
+                    {p.timesPerWeek ? ` · ${p.timesPerWeek} ${p.timesPerWeek === 1 ? "día" : "días"} por semana` : ""}
                     {p.oncePerMember && " · 1 vez por persona"}
                     {p.includesPrograms && " · Con entreno personalizado"}
                     {!p.active && " · Archivado"}
@@ -399,6 +447,9 @@ function PlanDialog({
   const [oncePerMember, setOncePerMember] = useState(false);
   const [includesPrograms, setIncludesPrograms] = useState(false);
   const [active, setActive] = useState(true);
+  // Turnos fijos: el plan dice cuántos días por semana (no hay créditos).
+  const fixed = isFixedMode(currentTenant);
+  const [timesPerWeek, setTimesPerWeek] = useState<number>(2);
 
   useEffect(() => {
     if (open) {
@@ -410,6 +461,7 @@ function PlanDialog({
       setOncePerMember(initial?.oncePerMember ?? false);
       setIncludesPrograms(initial?.includesPrograms ?? false);
       setActive(initial?.active ?? true);
+      setTimesPerWeek(initial?.timesPerWeek ?? 2);
     }
   }, [open, initial]);
 
@@ -420,13 +472,15 @@ function PlanDialog({
     if (type === "credits" && credits <= 0)
       return toast.error("Los créditos deben ser mayores que 0");
 
+    const realType: PlanType = fixed ? "unlimited" : type;
     const payload = {
       name: name.trim(),
       priceMonthly: Number(price),
-      type,
-      creditsPerMonth: type === "credits" ? Number(credits) : undefined,
+      type: realType,
+      creditsPerMonth: realType === "credits" ? Number(credits) : undefined,
       // Los planes por créditos son mensuales; los ilimitados pueden durar más.
-      durationMonths: type === "credits" ? 1 : duration,
+      durationMonths: realType === "credits" ? 1 : duration,
+      ...(fixed ? { timesPerWeek: Math.max(0, Math.floor(timesPerWeek || 0)) || undefined } : {}),
       oncePerMember,
       includesPrograms,
       active,
@@ -455,6 +509,12 @@ function PlanDialog({
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
+            {fixed ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Días por semana</Label>
+                <NumberInput min={0} max={7} value={timesPerWeek} onChange={(e) => setTimesPerWeek(Number(e.target.value))} />
+              </div>
+            ) : (
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Tipo</Label>
               <Select value={type} onValueChange={(v) => setType(v as PlanType)}>
@@ -465,6 +525,7 @@ function PlanDialog({
                 </SelectContent>
               </Select>
             </div>
+            )}
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Precio ({currencySymbol()})</Label>
               <NumberInput
@@ -476,7 +537,12 @@ function PlanDialog({
               />
             </div>
           </div>
-          {type === "unlimited" && (
+          {fixed && (
+            <p className="-mt-1 text-xs text-muted-foreground">
+              Turnos fijos: al asignar este plan eliges sus {timesPerWeek || "…"} días y horarios. 0 = los que quiera.
+            </p>
+          )}
+          {(fixed || type === "unlimited") && (
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Duración</Label>
               <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v))}>
@@ -489,7 +555,7 @@ function PlanDialog({
               </Select>
             </div>
           )}
-          {type === "credits" && (
+          {!fixed && type === "credits" && (
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Créditos por mes</Label>
               <NumberInput

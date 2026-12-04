@@ -327,3 +327,9 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 
 -- (migración kinflow_invitation_member_link, 04/12/2026) Invitación con memberId: al aceptarla se usa esa ficha
 --   aunque no tenga email. data.sendEmail = false → no se manda el mail de invitación.
+
+-- ---------- Turnos fijos (migración kinflow_fixed_slots_no_member_booking, 04/12/2026) ----------
+-- tenants.data.settings.attendanceMode = 'fixed' (planes Pro y Business): los socios no reservan.
+-- memberships.data.fixedSlots = [{templateId, weekday (0=lunes), startTime, locationId?}]; plan.timesPerWeek.
+-- kf_book_session rechaza reservas de socios en ese modo. La asistencia se guarda en checkins con
+-- bookingId 'fixed:<sessionId>:<userId>'.

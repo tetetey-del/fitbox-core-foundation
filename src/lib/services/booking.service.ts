@@ -10,6 +10,7 @@ import { checkinsRepo } from "@/lib/storage/repositories/checkins.repo";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";
 import { classTemplatesRepo } from "@/lib/storage/repositories/classTemplates.repo";
 import { tenantsRepo } from "@/lib/storage/repositories/tenants.repo";
+import { fixedBookingsFor, isFixedMode, toggleFixedCheckIn } from "./fixedSlots.service";
 import { hoursBetween, sessionStart, formatDate, formatLongDay, addDays, toDateKey } from "@/lib/date";
 import { consumeCredit, inspectCredits, refundCredit } from "./membership.service";
 import { notify } from "./notifications.service";
@@ -95,9 +96,15 @@ export function getSessionOccupancy(sessionId: string): Occupancy {
   const session = classSessionsRepo.getById(sessionId);
   const capacity = session?.capacity ?? 0;
   const bookings = bookingsRepo.query({ sessionId }).filter((b) => b.status !== "cancelled");
-  const confirmed = bookings
-    .filter((b) => b.status === "confirmed")
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // Turnos fijos: los socios con turno en esta clase ocupan su lugar sin reservar.
+  const fixed = session && isFixedMode() ? fixedBookingsFor(session) : [];
+  const fixedUsers = new Set(fixed.map((b) => b.userId));
+  const confirmed = [
+    ...fixed,
+    ...bookings
+      .filter((b) => b.status === "confirmed" && !fixedUsers.has(b.userId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  ];
   const waitlist = bookings
     .filter((b) => b.status === "waitlist")
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -386,6 +393,10 @@ export interface CheckInResult {
 export function checkIn(bookingId: string, actorRole: UserRole): CheckInResult {
   if (actorRole !== "admin" && actorRole !== "coach") {
     return { ok: false, reason: "Solo el staff puede hacer check-in" };
+  }
+  if (bookingId.startsWith("fixed:")) {
+    if (!hasCheckIn(bookingId)) toggleFixedCheckIn(bookingId);
+    return { ok: true };
   }
   const booking = bookingsRepo.getById(bookingId);
   if (!booking) return { ok: false, reason: "La reserva no existe" };

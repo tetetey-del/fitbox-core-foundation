@@ -5,6 +5,7 @@ import { AppLayout, PageHeader } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { MembershipBadge } from "@/components/members/MembershipBadge";
 import { useAuth } from "@/contexts/AuthContext";
+import { describeSlots, isFixedMode } from "@/lib/services/fixedSlots.service";
 import { useDataVersion } from "@/lib/data-bus";
 import { getActiveMembership, getMembershipStatus, getPlan } from "@/lib/services/membership.service";
 import { paymentsRepo } from "@/lib/storage/repositories/payments.repo";
@@ -22,7 +23,9 @@ export const Route = createFileRoute("/membresia")({
 
 /** Membresía del socio: su plan, cuántas clases le quedan, hasta cuándo, sus pagos y los planes del box. */
 function MembershipPage() {
-  const { currentUser } = useAuth();
+  const { currentUser, currentTenant } = useAuth();
+  // Turnos fijos: en vez de clases disponibles y reservas, sus días y horarios.
+  const fixed = isFixedMode(currentTenant);
   const navigate = useNavigate();
   useDataVersion();
 
@@ -49,7 +52,10 @@ function MembershipPage() {
 
   return (
     <AppLayout>
-      <PageHeader title="Mi membresía" description="Tu plan, tus clases y tus pagos." />
+      <PageHeader
+        title={fixed ? "Mis turnos" : "Mi membresía"}
+        description={fixed ? "Tu plan, tus días y horarios y tus pagos." : "Tu plan, tus clases y tus pagos."}
+      />
 
       <div className="grid gap-5 max-w-2xl">
         {/* Plan actual, con el color del box */}
@@ -65,7 +71,24 @@ function MembershipPage() {
                 <MembershipBadge status={status} />
               </div>
               <div className="mt-1 text-2xl font-semibold">{plan.name}</div>
-              {plan.type === "credits" ? (
+              {fixed ? (
+                <div className="mt-4 space-y-1">
+                  {plan.timesPerWeek ? (
+                    <div className="text-sm opacity-90">
+                      {plan.timesPerWeek} {plan.timesPerWeek === 1 ? "día" : "días"} por semana
+                    </div>
+                  ) : null}
+                  {membership.fixedSlots?.length ? (
+                    <ul className="text-lg font-medium leading-snug">
+                      {describeSlots(membership.fixedSlots).map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="text-sm opacity-90">Tu {currentTerms().place} todavía no te asignó los días y horarios.</div>
+                  )}
+                </div>
+              ) : plan.type === "credits" ? (
                 <div className="mt-4">
                   <div className="flex items-end gap-2">
                     <span className="text-5xl font-bold leading-none">{left}</span>
@@ -100,7 +123,7 @@ function MembershipPage() {
                   <div className="mt-1 text-xl font-semibold">Tu cuota está vencida</div>
                   <p className="mt-2 text-sm opacity-90">
                     {expiredFee.plan.name} · {formatMoney(expiredFee.amount)} · venció el {formatDate(expiredFee.endDate)}. Hasta renovarla no puedes
-                    reservar clases. Pásate por el {currentTerms().place} para renovarla.
+                    {fixed ? "venir a tus turnos" : "reservar clases"}. Pásate por el {currentTerms().place} para renovarla.
                   </p>
                 </>
               ) : (
@@ -113,11 +136,17 @@ function MembershipPage() {
           )}
         </section>
 
+        {fixed ? (
+          <p className="text-xs text-muted-foreground">
+            Si un día no puedes ir o quieres cambiar de horario, avísale a tu {currentTerms().place}.
+          </p>
+        ) : (
         <div className="flex gap-2">
           <Button asChild className="flex-1">
             <Link to="/reservas">Reservar una clase</Link>
           </Button>
         </div>
+        )}
 
         {/* Pagos */}
         <section className="rounded-xl border border-border bg-card p-4">
