@@ -62,9 +62,12 @@ export interface AssignResult {
   reason?: string;
 }
 
-/** ¿El socio ya tuvo alguna vez este plan? (para planes de una sola vez, como la clase de prueba) */
+/**
+ * ¿El socio ya tuvo alguna vez este plan? (para planes de una sola vez, como la clase de prueba)
+ * Uno asignado por error y cancelado no cuenta como usado.
+ */
 export function hasUsedPlan(userId: string, planId: string): boolean {
-  return membershipsRepo.query({ userId }).some((m) => m.planId === planId);
+  return membershipsRepo.query({ userId }).some((m) => m.planId === planId && m.status !== "cancelled");
 }
 
 /**
