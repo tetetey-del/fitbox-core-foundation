@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Loader2, MessageCircle, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { ChevronDown, Copy, Loader2, MessageCircle, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -247,6 +247,8 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
   // Invitación sin móvil guardado: se pide antes de abrir WhatsApp.
   const [asking, setAsking] = useState<Invitation | null>(null);
   const [askPhone, setAskPhone] = useState("");
+  // Las aceptadas van plegadas: esas personas ya están en la lista de socios.
+  const [showAccepted, setShowAccepted] = useState(false);
 
   useEffect(() => {
     expireOutdatedInvitations(tenantId);
@@ -254,6 +256,11 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
 
   const invitations = listInvitationsForTenant(tenantId);
   if (invitations.length === 0) return null;
+  // Arriba, las que piden algo (pendientes, caducadas, revocadas); las aceptadas, plegadas.
+  const open = invitations.filter((i) => i.status !== "accepted");
+  const accepted = invitations.filter((i) => i.status === "accepted");
+  const pendingCount = invitations.filter((i) => i.status === "pending").length;
+  const closedCount = open.length - pendingCount;
 
   const copy = (code: string) => {
     navigator.clipboard
@@ -286,11 +293,7 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
     toast.success("Invitación revocada");
   };
 
-  return (
-    <section className="mt-6 rounded-lg border border-border bg-card p-5">
-      <h3 className="text-sm font-medium mb-3">Invitaciones</h3>
-      <ul className="divide-y divide-border">
-        {invitations.map((i) => (
+  const renderRow = (i: Invitation) => (
           <li key={i.id} className="py-3 flex flex-wrap items-center gap-3 justify-between">
             <div className="min-w-0">
               <div className="text-sm font-medium">
@@ -341,8 +344,41 @@ export function PendingInvitations({ tenantId }: { tenantId: string }) {
               )}
             </div>
           </li>
-        ))}
-      </ul>
+  );
+
+  return (
+    <section className="mt-6 rounded-lg border border-border bg-card p-5">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-sm font-medium">Invitaciones</h3>
+        <span className="text-xs text-muted-foreground">
+          {[
+            accepted.length > 0 && `${accepted.length} aceptada${accepted.length === 1 ? "" : "s"}`,
+            pendingCount > 0 && `${pendingCount} pendiente${pendingCount === 1 ? "" : "s"}`,
+            closedCount > 0 && `${closedCount} caducada${closedCount === 1 ? "" : "s"} o revocada${closedCount === 1 ? "" : "s"}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </div>
+      {open.length > 0 ? (
+        <ul className="divide-y divide-border">{open.map(renderRow)}</ul>
+      ) : (
+        <p className="py-2 text-sm text-muted-foreground">Todas las invitaciones están aceptadas: no falta nadie por entrar. ✓</p>
+      )}
+      {accepted.length > 0 && (
+        <div className="mt-2 border-t border-border pt-2">
+          <button
+            type="button"
+            onClick={() => setShowAccepted((v) => !v)}
+            aria-expanded={showAccepted}
+            className="flex w-full items-center gap-2 py-1.5 text-left text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${showAccepted ? "rotate-180" : ""}`} strokeWidth={1.5} />
+            ✓ {accepted.length} invitaci{accepted.length === 1 ? "ón aceptada" : "ones aceptadas"} · {showAccepted ? "Ocultar" : "Ver todas"}
+          </button>
+          {showAccepted && <ul className="divide-y divide-border">{accepted.map(renderRow)}</ul>}
+        </div>
+      )}
 
       <Dialog open={!!asking} onOpenChange={(o) => !o && setAsking(null)}>
         <DialogContent className="max-w-sm">
