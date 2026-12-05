@@ -82,14 +82,18 @@ export function brandManifestUrl(slug: string): string {
 }
 
 function setLink(rel: string, href: string, extra?: Record<string, string>) {
-  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
-  if (!el) {
-    el = document.createElement("link");
+  // Todas las que haya: si queda una vieja (la de Kinflow) el iPhone puede elegir esa.
+  const els = Array.from(document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`));
+  if (!els.length) {
+    const el = document.createElement("link");
     el.rel = rel;
     document.head.appendChild(el);
+    els.push(el);
   }
-  el.href = href;
-  if (extra) Object.entries(extra).forEach(([k, v]) => el!.setAttribute(k, v));
+  for (const el of els) {
+    el.href = href;
+    if (extra) Object.entries(extra).forEach(([k, v]) => el.setAttribute(k, v));
+  }
 }
 
 function setMeta(name: string, content: string) {

@@ -79,7 +79,7 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
   if (isCoach) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="max-w-2xl overflow-y-auto overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2">
               <UserAvatar name={user.name} src={user.avatar} className="h-10 w-10 text-sm" />
@@ -108,7 +108,7 @@ export function MemberDetailDialog({ open, onOpenChange, user }: Props) {
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="max-w-2xl overflow-y-auto overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2">
               <UserAvatar name={user.name} src={user.avatar} className="h-10 w-10 text-sm" />

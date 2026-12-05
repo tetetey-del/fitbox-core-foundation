@@ -93,7 +93,7 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Asignar plan</DialogTitle>
         </DialogHeader>

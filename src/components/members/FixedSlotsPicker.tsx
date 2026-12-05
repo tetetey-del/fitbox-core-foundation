@@ -144,7 +144,7 @@ export function EditFixedSlotsDialog({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Turnos fijos</DialogTitle>
         </DialogHeader>

@@ -501,7 +501,7 @@ function ProgramEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{current ? "Editar programa" : "Nuevo programa"}</DialogTitle>
         </DialogHeader>
