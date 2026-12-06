@@ -43,23 +43,31 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     maxCoaches: 1,
     maxAdmins: 1,
     maxLocations: 1,
-    features: [],
-    highlights: ["Hasta 50 socios", "Reservas y cuotas", "Clases y entreno del día", "1 administrador y 1 coach", "Tu logo", "Comunidad"],
+    features: ["fixedSlots"],
+    highlights: [
+      "Hasta 50 socios",
+      "Reservas y cuotas",
+      "Turnos fijos (sin reservas), si lo prefieres",
+      "Clases y entreno del día",
+      "1 administrador y 1 coach",
+      "Tu logo",
+      "Comunidad",
+    ],
   },
   pro: {
     id: "pro",
     name: "Pro",
     priceMonthly: 59,
     desc: "Para gimnasios en crecimiento.",
-    maxMembers: null,
+    maxMembers: 150,
     maxCoaches: null,
     maxAdmins: null,
     maxLocations: 2,
     features: ALL_FEATURES,
     highlights: [
-      "Socios y coaches ilimitados",
+      "Hasta 150 socios",
+      "Coaches ilimitados",
       "Hasta 2 sedes",
-      "Turnos fijos (sin reservas), si lo prefieres",
       "Marcas y ranking",
       "Retos, rutinas, tienda y salud",
       "Notas del coach y ciclos de programación",
@@ -76,7 +84,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     maxAdmins: null,
     maxLocations: null,
     features: ALL_FEATURES,
-    highlights: ["Todo lo del plan Pro", "Varias sedes en un panel", "Exportación de datos", "Soporte prioritario", "Puesta en marcha acompañada"],
+    highlights: ["Todo lo del plan Pro", "Socios ilimitados", "Sedes sin límite en un solo panel", "Soporte prioritario", "Puesta en marcha acompañada"],
   },
 };
 
@@ -140,6 +148,8 @@ export type LimitKind = "members" | "coaches" | "admins";
 
 /** Si se puede sumar una persona más de ese tipo. Devuelve el límite cuando no. */
 export function limitReached(tenant: Tenant | null | undefined, kind: LimitKind): number | null {
+  // Durante la prueba no se corta nada: si se pasa del Pro, se avisa (ver overPlanInTrial).
+  if (subscriptionOf(tenant).status === "trial") return null;
   const p = planOf(tenant);
   const max = kind === "members" ? p.maxMembers : kind === "coaches" ? p.maxCoaches : p.maxAdmins;
   if (max === null) return null;
@@ -147,12 +157,24 @@ export function limitReached(tenant: Tenant | null | undefined, kind: LimitKind)
   return countActive(role) >= max ? max : null;
 }
 
-/** Explicación de cada límite, para el cartel "Pásate a Pro". */
-export function limitMessage(kind: LimitKind, max: number): { title: string; body: string } {
+/** Plan al que se ofrece pasar cuando se llega a un límite: Starter → Pro, Pro → Business. */
+export function nextPlan(tenant: Tenant | null | undefined): PlanInfo {
+  return planOf(tenant).id === "starter" ? PLANS.pro : PLANS.business;
+}
+
+/** Explicación de cada límite, para el cartel "Pásate a Pro / Business". */
+export function limitMessage(kind: LimitKind, max: number, tenant?: Tenant | null): { title: string; body: string } {
+  const current = tenant ? planOf(tenant) : PLANS.starter;
+  if (current.id === "pro") {
+    return {
+      title: `Has llegado a los ${max} socios del plan Pro`,
+      body: `El plan Pro llega hasta ${max} socios. Con el plan Business (${PLANS.business.priceMonthly} €/mes) tienes socios y sedes sin límite, soporte prioritario y puesta en marcha acompañada.`,
+    };
+  }
   if (kind === "members") {
     return {
       title: `Has llegado a los ${max} socios del plan Starter`,
-      body: "El plan Starter está pensado para gimnasios que están empezando y llega hasta 50 socios. Con el plan Pro tienes socios ilimitados, y además marcas y ranking, retos, rutinas, tienda y tus propios colores.",
+      body: "El plan Starter está pensado para gimnasios que están empezando y llega hasta 50 socios. Con el plan Pro tienes hasta 150 socios, coaches ilimitados, y además marcas y ranking, retos, rutinas, tienda y tus propios colores.",
     };
   }
   if (kind === "coaches") {
@@ -165,6 +187,18 @@ export function limitMessage(kind: LimitKind, max: number): { title: string; bod
     title: "El plan Starter incluye 1 administrador",
     body: "Starter incluye 1 administrador (tú) y 1 coach. Con el plan Pro puedes sumar más personas al equipo.",
   };
+}
+
+/**
+ * Durante la prueba (que es del plan Pro) no se bloquea nada, pero si el box ya tiene más socios
+ * de los que entran en el Pro se avisa que, al terminar, le corresponde el Business.
+ */
+export function overPlanInTrial(tenant: Tenant | null | undefined): { members: number; max: number } | null {
+  if (subscriptionOf(tenant).status !== "trial") return null;
+  const max = planOf(tenant).maxMembers;
+  if (max === null) return null;
+  const members = countActive("member");
+  return members > max ? { members, max } : null;
 }
 
 /** Traduce los errores de límite que devuelve la base de datos. */

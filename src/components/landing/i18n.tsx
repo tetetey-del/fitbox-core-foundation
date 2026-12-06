@@ -93,15 +93,15 @@ const es = {
     plans: {
       Starter: {
         desc: "Para gimnasios pequeños o que están empezando.",
-        features: ["Hasta 50 socios", "Reservas y cuotas", "1 administrador y 1 coach", "Comunidad básica", "Soporte por email"],
+        features: ["Hasta 50 socios", "Reservas y cuotas", "Turnos fijos, si lo prefieres", "1 administrador y 1 coach", "Comunidad básica", "Soporte por email"],
       },
       Pro: {
         desc: "Para gimnasios en crecimiento.",
-        features: ["Socios ilimitados", "Hasta 2 sedes", "Todos los módulos", "Marcas y ranking", "Tu logo y tus colores", "Coaches ilimitados", "Notificaciones"],
+        features: ["Hasta 150 socios", "Coaches ilimitados", "Hasta 2 sedes", "Todos los módulos", "Marcas y ranking", "Tu logo y tus colores", "Notificaciones"],
       },
       Business: {
         desc: "Para cadenas y varias sedes.",
-        features: ["Todo lo del plan Pro", "Varias sedes en un panel", "Exportación de datos", "Soporte prioritario", "Puesta en marcha acompañada"],
+        features: ["Todo lo del plan Pro", "Socios ilimitados", "Sedes sin límite en un solo panel", "Soporte prioritario", "Puesta en marcha acompañada"],
       },
     },
   },
@@ -237,15 +237,15 @@ const en: LandingCopy = {
     plans: {
       Starter: {
         desc: "For small boxes or those just starting out.",
-        features: ["Up to 50 members", "Bookings and memberships", "1 admin and 1 coach", "Basic community", "Email support"],
+        features: ["Up to 50 members", "Bookings and memberships", "Fixed time slots, if you prefer", "1 admin and 1 coach", "Basic community", "Email support"],
       },
       Pro: {
         desc: "For growing boxes.",
-        features: ["Unlimited members", "Up to 2 locations", "All modules", "PRs and leaderboard", "Your logo and colors", "Unlimited coaches", "Notifications"],
+        features: ["Up to 150 members", "Unlimited coaches", "Up to 2 locations", "All modules", "PRs and leaderboard", "Your logo and colors", "Notifications"],
       },
       Business: {
         desc: "For chains and multiple locations.",
-        features: ["Everything in Pro", "Multiple locations in one panel", "Data export", "Priority support", "Guided setup"],
+        features: ["Everything in Pro", "Unlimited members", "Unlimited locations in one panel", "Priority support", "Guided setup"],
       },
     },
   },

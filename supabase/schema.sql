@@ -290,7 +290,7 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 --   cada box nuevo arranca con 14 días de Pro (trigger tenants_plan_default). Solo lectura para el box (RLS).
 -- platform_admins(email): quién ve el panel /plataforma (kf_platform_boxes, kf_platform_set_plan).
 -- kf_plan_blocked(t): bloqueado a mano o prueba vencida → kf_book_session no deja reservar.
--- records_plan_limits: en Starter, máx. 50 socios, 1 coach y 1 admin (KF_LIMIT_*).
+-- records_plan_limits: Starter máx. 50 socios, 1 coach y 1 admin; Pro máx. 150 socios (fuera de la prueba) (KF_LIMIT_*).
 -- kf_get_invitation devuelve status 'full' si el box llegó al límite de su plan.
 
 -- ---------- Sedes (migración kinflow_locations, 03/11/2026) ----------
@@ -329,7 +329,7 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 --   aunque no tenga email. data.sendEmail = false → no se manda el mail de invitación.
 
 -- ---------- Turnos fijos (migración kinflow_fixed_slots_no_member_booking, 04/12/2026) ----------
--- tenants.data.settings.attendanceMode = 'fixed' (planes Pro y Business): los socios no reservan.
+-- tenants.data.settings.attendanceMode = 'fixed' (todos los planes): los socios no reservan.
 -- memberships.data.fixedSlots = [{templateId, weekday (0=lunes), startTime, locationId?}]; plan.timesPerWeek.
 -- kf_book_session rechaza reservas de socios en ese modo. La asistencia se guarda en checkins con
 -- bookingId 'fixed:<sessionId>:<userId>'.

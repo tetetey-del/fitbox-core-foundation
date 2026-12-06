@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { isCloudSession } from "@/lib/cloud/bookings";
-import { limitMessage, limitReached, type LimitKind } from "@/lib/plans";
+import { limitMessage, limitReached, nextPlan, type LimitKind } from "@/lib/plans";
 import { SupportContact } from "@/components/plan/SupportContact";
 import { notifyDataChanged, useDataVersion } from "@/lib/data-bus";
 import type { Invitation, InvitationStatus } from "@/types";
@@ -86,7 +86,7 @@ export function InviteMemberDialog({
   const [phone, setPhone] = useState("");
   const [planId, setPlanId] = useState<string>("");
   const [created, setCreated] = useState<Invitation | null>(null);
-  // Límite del plan para el rol elegido (Starter: 50 socios, 1 coach).
+  // Límite del plan para el rol elegido (Starter: 50 socios, 1 coach; Pro: 150 socios).
   const limitKind = role === "coach" ? "coaches" : "members";
   const limitMax = limitReached(currentTenant, limitKind);
 
@@ -426,7 +426,8 @@ export function InviteButton({ onClick }: { onClick: () => void }) {
 
 function LimitNotice({ kind, max }: { kind: LimitKind; max: number }) {
   const { currentTenant } = useAuth();
-  const msg = limitMessage(kind, max);
+  const msg = limitMessage(kind, max, currentTenant);
+  const next = nextPlan(currentTenant);
   return (
     <div className="space-y-3 rounded-md border border-border p-3">
       <div className="text-sm font-medium">{msg.title}</div>
@@ -434,7 +435,7 @@ function LimitNotice({ kind, max }: { kind: LimitKind; max: number }) {
       <SupportContact
         compact
         boxName={currentTenant?.name}
-        message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`} y quiero pasarme al plan Pro de Kinflow.`}
+        message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`} y quiero pasarme al plan ${next.name} de Kinflow.`}
       />
     </div>
   );

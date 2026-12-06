@@ -3,7 +3,7 @@
  * martes y jueves a las 19). El dueño le asigna a cada socio sus días y horarios junto con el plan;
  * el socio no reserva nada. En cada clase, los socios con turno fijo aparecen como asistentes
  * (lugares "fijos", no son reservas guardadas) y el coach les pasa asistencia.
- * Solo para los planes Pro y Business de Kinflow.
+ * Disponible en todos los planes de Kinflow.
  */
 import type { Booking, ClassSession, FixedSlot, Membership, Tenant } from "@/types";
 import { classSessionsRepo } from "@/lib/storage/repositories/classSessions.repo";

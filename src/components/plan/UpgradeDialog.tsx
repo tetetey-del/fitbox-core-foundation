@@ -1,7 +1,7 @@
 import { Check, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { PLANS, limitMessage, type LimitKind } from "@/lib/plans";
+import { PLANS, limitMessage, nextPlan, type LimitKind } from "@/lib/plans";
 import { SupportContact } from "./SupportContact";
 import { currentTerms } from "@/lib/placeTerms";
 
@@ -13,7 +13,7 @@ export function UpgradeDialog({
   max,
   title,
   body,
-  target = "pro",
+  target,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -21,12 +21,12 @@ export function UpgradeDialog({
   max?: number;
   title?: string;
   body?: string;
-  /** Plan que se ofrece (Pro por defecto; Business para quien ya es Pro). */
+  /** Plan que se ofrece. Si no se indica: el siguiente al actual (Starter → Pro, Pro → Business). */
   target?: "pro" | "business";
 }) {
   const { currentTenant } = useAuth();
-  const msg = kind && max ? limitMessage(kind, max) : { title: title ?? "Disponible en el plan Pro", body: body ?? "" };
-  const pro = PLANS[target];
+  const msg = kind && max ? limitMessage(kind, max, currentTenant) : { title: title ?? "Disponible en el plan Pro", body: body ?? "" };
+  const pro = target ? PLANS[target] : nextPlan(currentTenant);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">

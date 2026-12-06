@@ -57,7 +57,7 @@ export const CURRENCY_LABEL: Record<CurrencyCode, string> = {
 
 export interface TenantSettings {
   cancellationWindowHours: number;
-  /** Cómo se organizan las clases: con reservas (por defecto) o con turnos fijos (Pro y Business). */
+  /** Cómo se organizan las clases: con reservas (por defecto) o con turnos fijos. */
   attendanceMode?: "bookings" | "fixed";
   /** Cómo se llama el lugar en la app: gimnasio (por defecto), box, centro o estudio. */
   placeWord?: "gimnasio" | "box" | "centro" | "estudio";

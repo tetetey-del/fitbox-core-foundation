@@ -76,7 +76,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
           type: "list",
           items: [
             `**Nombre** y **¿Cómo lo llamas?**: gimnasio, box, centro o estudio. La app usa esa palabra en todos lados.`,
-            "**¿Cómo se organizan las clases?**: **Con reservas** (cada socio reserva desde la app) o **Turnos fijos** (cada socio tiene sus días y horarios; planes Pro y Business).",
+            "**¿Cómo se organizan las clases?**: **Con reservas** (cada socio reserva desde la app) o **Turnos fijos** (cada socio tiene sus días y horarios; todos los planes).",
             "**Cancelar sin cargo hasta**: cuántas horas antes de la clase pueden cancelar sin perder la clase.",
             "**Con menos antelación**: eliges si pueden cancelar igual (se les descuenta la clase y el lugar pasa a la lista de espera) o si ya no pueden cancelar (te avisan y tú los quitas desde la clase: el lugar pasa solo a la lista de espera).",
             "**Cuando se libera un lugar (lista de espera)**: **Se apunta sola la primera de la lista** (por defecto; le llega el aviso \"¡Ya tienes plaza!\") o **Se le ofrece y tiene que confirmarlo** en 15, 30 o 60 minutos. Si la lista le da el lugar a alguien cuando ya falta menos que el plazo de cancelación, esa persona puede cancelar sin que se le descuente.",
@@ -312,7 +312,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
     {
       id: "turnos-fijos",
       title: "Turnos fijos (sin reservas)",
-      summary: "Para los que trabajan con días y horarios fijos. Planes Pro y Business.",
+      summary: "Para los que trabajan con días y horarios fijos.",
       blocks: [
         {
           type: "p",
@@ -411,9 +411,10 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
           type: "list",
           items: [
             "Empiezas con **14 días de prueba** del plan Pro.",
-            "**Starter** (29 €/mes): hasta 50 socios y 1 coach.",
-            "**Pro** (59 €/mes): socios y coaches ilimitados, hasta 2 sedes, turnos fijos, marcas, retos, rutinas, tienda y salud.",
-            "**Business** (99 €/mes): todo lo del Pro, varias sedes y puesta en marcha acompañada.",
+            "**Starter** (29 €/mes): hasta 50 socios y 1 coach, con reservas o turnos fijos.",
+            "**Pro** (59 €/mes): hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas, tienda y salud.",
+            "**Business** (99 €/mes): todo lo del Pro, socios y sedes sin límite, y puesta en marcha acompañada.",
+            "Durante la prueba puedes sumar todos los socios que quieras. Si pasas de 150, te avisamos que al terminarla te corresponde el Business.",
           ],
         },
         {
