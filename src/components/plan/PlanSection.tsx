@@ -1,6 +1,6 @@
 import { Check, Crown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { PLANS, PLAN_FEATURE_LABEL, countActive, planOf, subscriptionOf, trialDaysLeft } from "@/lib/plans";
+import { PLANS, PLAN_FEATURE_LABEL, countActive, overPlanInTrial, planOf, subscriptionOf, trialDaysLeft } from "@/lib/plans";
 import { formatDate } from "@/lib/date";
 import { listLocations } from "@/lib/services/locations.service";
 import { SupportContact } from "./SupportContact";
@@ -13,6 +13,7 @@ export function PlanSection() {
   const left = trialDaysLeft(sub);
   const members = countActive("member");
   const coaches = countActive("coach");
+  const over = overPlanInTrial(currentTenant);
   const missing = (Object.keys(PLAN_FEATURE_LABEL) as Array<keyof typeof PLAN_FEATURE_LABEL>).filter(
     (f) => !plan.features.includes(f),
   );
@@ -47,6 +48,13 @@ export function PlanSection() {
           <Usage label="Coaches" value={coaches} max={plan.maxCoaches} />
           <Usage label="Sedes" value={Math.max(1, listLocations().length)} max={plan.maxLocations} />
         </div>
+
+        {over && (
+          <p className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm">
+            Tienes {over.members} socios y el plan Pro llega hasta {over.max}. Durante la prueba no pasa nada; al terminarla,
+            te corresponde el plan Business ({PLANS.business.priceMonthly} €/mes).
+          </p>
+        )}
 
         <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
           {plan.highlights.map((h) => (

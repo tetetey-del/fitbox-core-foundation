@@ -1,8 +1,9 @@
-import { Clock, Lock } from "lucide-react";
+import { useState } from "react";
+import { Clock, Lock, Users, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { PLANS, isBlocked, subscriptionOf, trialDaysLeft } from "@/lib/plans";
+import { PLANS, isBlocked, overPlanInTrial, subscriptionOf, trialDaysLeft } from "@/lib/plans";
 import { SupportContact } from "./SupportContact";
 import { currentTerms } from "@/lib/placeTerms";
 
@@ -32,6 +33,56 @@ export function TrialBanner() {
             </Button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+const OVER_KEY = "kinflow:over-plan-hidden";
+
+/**
+ * En la prueba (plan Pro) no se corta nada, pero si el box pasa de los socios que entran en el Pro,
+ * se avisa que al terminar la prueba le corresponde el plan Business. Se puede cerrar por unos días.
+ */
+export function PlanLimitBanner() {
+  const { currentTenant, currentUser } = useAuth();
+  const [hidden, setHidden] = useState(() => {
+    try {
+      const until = Number(window.localStorage.getItem(OVER_KEY) ?? 0);
+      return until > Date.now();
+    } catch {
+      return false;
+    }
+  });
+  if (currentUser?.role !== "admin" || hidden) return null;
+  const over = overPlanInTrial(currentTenant);
+  if (!over) return null;
+  const close = () => {
+    try {
+      window.localStorage.setItem(OVER_KEY, String(Date.now() + 3 * 86_400_000));
+    } catch {
+      /* sin almacenamiento: se oculta hasta recargar */
+    }
+    setHidden(true);
+  };
+  return (
+    <div className="mb-6 rounded-lg border p-4" style={{ borderColor: "color-mix(in srgb, var(--brand) 45%, transparent)", backgroundColor: "color-mix(in srgb, var(--brand) 10%, transparent)" }}>
+      <div className="flex items-start gap-3">
+        <Users className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} style={{ color: "var(--brand)" }} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="font-medium">Ya tienes {over.members} socios</div>
+          <p className="text-sm text-muted-foreground">
+            Durante la prueba puedes sumar todos los que quieras. El plan Pro llega hasta {over.max} socios: con más de{" "}
+            {over.max}, al terminar la prueba te corresponde el plan Business ({PLANS.business.priceMonthly} €/mes), con socios
+            y sedes sin límite.
+          </p>
+          <Button asChild size="sm" variant="ghost">
+            <Link to="/configuracion" hash="plan">Ver planes</Link>
+          </Button>
+        </div>
+        <button type="button" aria-label="Cerrar aviso" onClick={close} className="text-muted-foreground hover:text-foreground">
+          <X className="h-4 w-4" strokeWidth={1.5} />
+        </button>
       </div>
     </div>
   );

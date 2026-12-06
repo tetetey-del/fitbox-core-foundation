@@ -98,7 +98,7 @@ function SociosPage() {
   const [selected, setSelected] = useState<User | null>(null);
   // El coach ve la lista recortada: sin email, plan, créditos ni estado de la cuota.
   const isCoach = currentUser?.role === "coach";
-  // Plan Starter: hasta 50 socios. Al pasarse, se explica y se ofrece el Pro.
+  // Límite de socios del plan (Starter 50, Pro 150). Al pasarse, se explica y se ofrece el plan siguiente.
   const [upgrade, setUpgrade] = useState<number | null>(null);
   const guard = (open: () => void) => () => {
     const max = limitReached(currentTenant, "members");
