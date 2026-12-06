@@ -217,6 +217,25 @@ export function findSameActivityBookingOnDay(
   return null;
 }
 
+/** Reservas del socio (confirmadas, ofrecidas o en espera) en la semana (lunes a domingo) de esa fecha. */
+export function weeklyBookingCount(userId: string, dateKey: string): number {
+  const monday = startOfWeek(parseDateKey(dateKey));
+  const from = toDateKey(monday);
+  const to = toDateKey(addDays(monday, 6));
+  return bookingsRepo
+    .query({ userId })
+    .filter((b) => b.status !== "cancelled")
+    .filter((b) => {
+      const s = classSessionsRepo.getById(b.sessionId);
+      return !!s && s.status !== "cancelled" && s.date >= from && s.date <= to;
+    }).length;
+}
+
+export function weeklyLimitMessage(max: number): string {
+  const clases = max === 1 ? "1 clase" : `${max} clases`;
+  return `Tu plan es de ${clases} por semana y ya tienes ${clases} reservadas esta semana (de lunes a domingo). Si quieres venir otro día, pídeselo al ${currentTerms().place}.`;
+}
+
 export function bookSession(
   sessionId: string,
   userId: string,
@@ -263,6 +282,13 @@ export function bookSession(
     }
     if (check.needsCredit && !check.hasCredits) {
       return { ok: false, reason: "Sin créditos disponibles este ciclo" };
+    }
+    // Límite semanal del plan (solo cuando reserva el propio socio; el staff puede apuntarlo igual).
+    const isStaffActor = opts.actorRole === "admin" || opts.actorRole === "coach";
+    const max = check.plan?.maxBookingsPerWeek ?? 0;
+    if (!isStaffActor && max > 0) {
+      const used = weeklyBookingCount(userId, session.date);
+      if (used >= max) return { ok: false, reason: weeklyLimitMessage(max) };
     }
   }
 

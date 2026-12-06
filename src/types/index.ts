@@ -371,6 +371,11 @@ export interface MembershipPlan extends BaseEntity {
   includesPrograms?: boolean;
   /** Turnos fijos: cuántos días por semana tiene el socio (vacío = sin límite). */
   timesPerWeek?: number;
+  /**
+   * Reservas: cuántas clases por semana (lunes a domingo) puede reservar el socio por su cuenta.
+   * Vacío o 0 = sin límite. El dueño y los coaches pueden apuntarlo igual, aunque pase el límite.
+   */
+  maxBookingsPerWeek?: number;
   active: boolean;
 }
 

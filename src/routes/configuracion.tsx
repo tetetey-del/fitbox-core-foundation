@@ -458,6 +458,7 @@ function PlansSection() {
                     {" · "}
                     {planDurationLabel(p)}
                     {p.timesPerWeek ? ` · ${p.timesPerWeek} ${p.timesPerWeek === 1 ? "día" : "días"} por semana` : ""}
+                    {p.maxBookingsPerWeek ? ` · máx. ${p.maxBookingsPerWeek} por semana` : ""}
                     {p.oncePerMember && " · 1 vez por persona"}
                     {p.includesPrograms && " · Con entreno personalizado"}
                     {!p.active && " · Archivado"}
@@ -468,6 +469,7 @@ function PlansSection() {
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
                   {p.type === "credits" ? p.creditsPerMonth : "—"}
+                  {p.maxBookingsPerWeek ? <span className="block text-xs">máx. {p.maxBookingsPerWeek}/semana</span> : null}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
                   {planDurationLabel(p)}
@@ -540,6 +542,8 @@ function PlanDialog({
   // Turnos fijos: el plan dice cuántos días por semana (no hay créditos).
   const fixed = isFixedMode(currentTenant);
   const [timesPerWeek, setTimesPerWeek] = useState<number>(2);
+  // Reservas: máximo de clases por semana que puede reservar el socio por su cuenta (0 = sin límite).
+  const [maxPerWeek, setMaxPerWeek] = useState<number>(0);
 
   useEffect(() => {
     if (open) {
@@ -554,6 +558,7 @@ function PlanDialog({
       setIncludesPrograms(initial?.includesPrograms ?? false);
       setActive(initial?.active ?? true);
       setTimesPerWeek(initial?.timesPerWeek ?? 2);
+      setMaxPerWeek(initial?.maxBookingsPerWeek ?? 0);
     }
   }, [open, initial]);
 
@@ -573,6 +578,7 @@ function PlanDialog({
       // Duración en días, semanas o meses (por ejemplo, un bono de 10 clases por 30 días).
       ...durationFields(unit, duration),
       ...(fixed ? { timesPerWeek: Math.max(0, Math.floor(timesPerWeek || 0)) || undefined } : {}),
+      ...(!fixed ? { maxBookingsPerWeek: Math.max(0, Math.floor(maxPerWeek || 0)) || undefined } : {}),
       oncePerMember,
       includesPrograms,
       active,
@@ -663,6 +669,23 @@ function PlanDialog({
                 value={credits}
                 onChange={(e) => setCredits(Number(e.target.value))}
               />
+            </div>
+          )}
+          {!fixed && (
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Máximo de reservas por semana</Label>
+              <NumberInput
+                min={0}
+                max={14}
+                value={maxPerWeek}
+                placeholder="0 = sin límite"
+                onChange={(e) => setMaxPerWeek(Number(e.target.value))}
+              />
+              <p className="text-xs text-muted-foreground">
+                {maxPerWeek > 0
+                  ? `Pueden reservar hasta ${maxPerWeek} ${maxPerWeek === 1 ? "clase" : "clases"} por semana (de lunes a domingo). Tú y los coaches podéis apuntarlos igual si queréis.`
+                  : "0 = sin límite: pueden reservar las veces que quieran mientras tengan clases."}
+              </p>
             </div>
           )}
           <div className="flex items-center gap-2 pt-1">
