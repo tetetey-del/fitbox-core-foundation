@@ -20,7 +20,8 @@ export type ThemeId =
   | "warm-earth"
   | "corporate-blue"
   | "chia"
-  | "flow";
+  | "flow"
+  | "flow-amarillo";
 
 export interface TenantModules {
   reservas: boolean;
