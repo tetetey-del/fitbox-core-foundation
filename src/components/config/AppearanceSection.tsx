@@ -124,10 +124,19 @@ export function AppearanceSection() {
                     className="h-full w-1/2 rounded"
                     style={{ backgroundColor: t.vars.card }}
                   />
+                  {/* El botón con el color real de los botones del tema; al lado, el acento si es otro. */}
                   <div
                     className="h-4 w-8 rounded"
-                    style={{ backgroundColor: t.previewAccent }}
+                    title="Botones"
+                    style={{ backgroundColor: t.vars.primary }}
                   />
+                  {t.previewAccent.toLowerCase() !== t.vars.primary.toLowerCase() && (
+                    <div
+                      className="ml-1 h-3 w-3 rounded-full"
+                      title="Acento"
+                      style={{ backgroundColor: t.previewAccent }}
+                    />
+                  )}
                 </div>
                 <div className="mt-2 text-sm font-medium">{t.name}</div>
                 <div className="text-xs text-muted-foreground">{t.description}</div>
