@@ -227,7 +227,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("o-sesion", "Detalle de una clase"),
         {
           type: "tip",
-          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, se le ofrece al primero de la lista, que tiene 10 minutos para confirmarlo.",
+          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 10, 30 o 60 minutos para confirmarlo.",
         },
       ],
     },
@@ -558,7 +558,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         {
           type: "list",
           items: [
-            "**Si la clase está llena**, entras en **lista de espera**. Si se libera un lugar, te avisamos y tienes 10 minutos para confirmarlo.",
+            "**Si la clase está llena**, entras en **lista de espera**. Si se libera un lugar, te avisamos: según tu gimnasio, quedas apuntado directamente o tienes unos minutos para confirmarlo desde Reservas.",
             "**Para cancelar**, toca **Cancelar** en Mis próximas clases. Si cancelas con poca antelación, la clase se descuenta igual.",
             `**Arriba de las clases** está el ${wod}, para saber qué toca.`,
           ],

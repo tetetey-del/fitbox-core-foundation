@@ -72,6 +72,14 @@ export interface TenantSettings {
   bookingMode?: "rolling" | "weekly";
   /** Reservas por semana: qué día se abre la semana siguiente (0 = lunes … 6 = domingo). */
   bookingOpenWeekday?: number;
+  /**
+   * Cuando se libera un lugar en una clase con lista de espera:
+   * "auto" (por defecto) = se apunta sola la primera de la lista y le llega el aviso;
+   * "offer" = se le ofrece y tiene waitlistOfferMinutes minutos para confirmarlo.
+   */
+  waitlistMode?: "auto" | "offer";
+  /** Minutos para confirmar un lugar ofrecido (modo "offer"): 10, 30 o 60. Por defecto, 10. */
+  waitlistOfferMinutes?: number;
   /** Si los socios pueden reservar más de una clase de la misma actividad el mismo día. Por defecto, no. */
   multipleBookingsPerDay?: boolean;
   enabledModules?: TenantModules;
@@ -300,6 +308,8 @@ export interface Booking extends BaseEntity {
   offerExpiresAt?: string;
   /** true si se le venció el plazo para confirmar. */
   offerExpired?: boolean;
+  /** Apuntada sola desde la lista de espera: si cancela, no se le descuenta la clase aunque sea tarde. */
+  autoPromoted?: boolean;
   /** Lugar de un turno fijo (no es una reserva guardada). */
   fixed?: boolean;
 }

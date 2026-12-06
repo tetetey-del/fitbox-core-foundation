@@ -303,8 +303,9 @@ export function cancelBooking(bookingId: string, actorRole: UserRole): CancelRes
   if (!isStaff && hasSessionStarted(session)) {
     return { ok: false, reason: "La clase ya empezó: ya no se puede cancelar" };
   }
-  // Cancelación tarde del propio socio: se permite, pero la clase se descuenta igual
-  const charged = !isStaff && booking.status === "confirmed" && isLateCancellation(session).late;
+  // Cancelación tarde del propio socio: se permite, pero la clase se descuenta igual.
+  // Si la apuntó sola la lista de espera, no: no eligió esa hora.
+  const charged = !isStaff && booking.status === "confirmed" && !booking.autoPromoted && isLateCancellation(session).late;
 
   const wasConfirmed = booking.status === "confirmed";
   const hadSpot = booking.status === "confirmed" || booking.status === "offered";
@@ -332,8 +333,20 @@ export function cancelBooking(bookingId: string, actorRole: UserRole): CancelRes
   return { ok: true, promoted, charged };
 }
 
+/** Cómo funciona la lista de espera en este box (ver TenantSettings.waitlistMode). */
+export function waitlistSettings(tenantId: string): { mode: "auto" | "offer"; minutes: number } {
+  const st = tenantsRepo.getById(tenantId)?.settings;
+  const minutes = st?.waitlistOfferMinutes;
+  return {
+    mode: st?.waitlistMode === "offer" ? "offer" : "auto",
+    minutes: minutes === 30 || minutes === 60 ? minutes : OFFER_MINUTES,
+  };
+}
+
 /**
- * Se liberó un lugar: se le OFRECE al primero de la lista de espera que tenga plan y créditos.
+ * Se liberó un lugar: pasa al primero de la lista de espera que tenga plan y créditos.
+ * Modo "auto" (por defecto): queda apuntado, se le descuenta el crédito y le llega el aviso.
+ * Modo "offer": se le OFRECE.
  * Tiene OFFER_MINUTES minutos (o hasta que empiece la clase) para confirmarlo; mientras tanto
  * el lugar queda reservado para esa persona y todavía no se le descuenta el crédito.
  */
@@ -341,12 +354,29 @@ function promoteNextFromWaitlist(sessionId: string): Booking | undefined {
   const occ = getSessionOccupancy(sessionId);
   const session = classSessionsRepo.getById(sessionId);
   if (!session || session.status === "cancelled" || hasSessionStarted(session) || occ.free <= 0) return undefined;
+  const { mode, minutes } = waitlistSettings(session.tenantId);
   for (const candidate of occ.waitlist) {
     const check = inspectCredits(candidate.userId);
     if (!check.hasMembership) continue;
     if (check.needsCredit && !check.hasCredits) continue;
+    const tpl = classTemplatesRepo.getById(session.templateId);
+    if (mode === "auto") {
+      if (check.needsCredit && !consumeCredit(candidate.userId)) continue;
+      const updated = bookingsRepo.update(candidate.id, { status: "confirmed", position: undefined, autoPromoted: true });
+      const rest = getSessionOccupancy(sessionId).waitlist;
+      rest.forEach((b, i) => bookingsRepo.update(b.id, { position: i + 1 }));
+      notify({
+        tenantId: session.tenantId,
+        userId: candidate.userId,
+        type: "waitlist_promoted",
+        title: "¡Ya tienes plaza!",
+        body: `Te apuntamos a ${tpl?.name ?? "la clase"} · ${formatDate(session.date)} a las ${session.startTime}. Si al final no puedes ir, cancela la reserva para dejarle el lugar a otra persona.`,
+        linkTo: "/reservas",
+      });
+      return updated ?? undefined;
+    }
     const start = sessionStart(session.date, session.startTime).getTime();
-    const expires = new Date(Math.min(Date.now() + OFFER_MINUTES * 60_000, start));
+    const expires = new Date(Math.min(Date.now() + minutes * 60_000, start));
     const updated = bookingsRepo.update(candidate.id, {
       status: "offered",
       position: undefined,
@@ -354,7 +384,6 @@ function promoteNextFromWaitlist(sessionId: string): Booking | undefined {
     });
     const rest = getSessionOccupancy(sessionId).waitlist;
     rest.forEach((b, i) => bookingsRepo.update(b.id, { position: i + 1 }));
-    const tpl = classTemplatesRepo.getById(session.templateId);
     const hh = expires.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     notify({
       tenantId: session.tenantId,
