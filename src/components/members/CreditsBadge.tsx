@@ -1,6 +1,7 @@
 import { Infinity as InfIcon, Zap } from "lucide-react";
 import { getPendingMembership, inspectCredits } from "@/lib/services/membership.service";
 import { cn } from "@/lib/utils";
+import { isWeeklyPlan } from "@/lib/planDuration";
 
 export function CreditsBadge({ userId, className }: { userId: string; className?: string }) {
   const check = inspectCredits(userId);
@@ -26,7 +27,8 @@ export function CreditsBadge({ userId, className }: { userId: string; className?
           className,
         )}
       >
-        <InfIcon className="h-3 w-3" strokeWidth={1.5} /> Ilimitado
+        <InfIcon className="h-3 w-3" strokeWidth={1.5} />{" "}
+        {check.plan && isWeeklyPlan(check.plan) ? `${check.plan.maxBookingsPerWeek}/semana` : "Ilimitado"}
       </span>
     );
   }

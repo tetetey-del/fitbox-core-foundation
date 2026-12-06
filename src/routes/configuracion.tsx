@@ -48,7 +48,7 @@ import {
 import { clearAll } from "@/lib/storage/db";
 import type { CurrencyCode, MembershipPlan, PlanType, WodVisibility } from "@/types";
 import { CURRENCY_LABEL, WOD_VISIBILITY_LABEL, type PlanDurationUnit } from "@/types";
-import { durationFields, planDuration, planDurationLabel, planDurationPlain } from "@/lib/planDuration";
+import { durationFields, isWeeklyPlan, planDuration, planDurationLabel, planDurationPlain, planKindLabel } from "@/lib/planDuration";
 import { currencySymbol, formatPlanPrice } from "@/lib/format";
 import { notifyDataChanged, useDataVersion } from "@/lib/data-bus";
 import { DataSection } from "@/components/config/DataSection";
@@ -452,24 +452,22 @@ function PlansSection() {
                   {p.name}
                   {/* En el celular, el resumen va debajo del nombre en lugar de en columnas */}
                   <div className="sm:hidden text-xs font-normal text-muted-foreground">
-                    {p.type === "credits"
-                      ? `${p.creditsPerMonth} ${p.creditsPerMonth === 1 ? "clase" : "clases"}`
-                      : "Ilimitado"}
+                    {planKindLabel(p)}
                     {" · "}
                     {planDurationLabel(p)}
                     {p.timesPerWeek ? ` · ${p.timesPerWeek} ${p.timesPerWeek === 1 ? "día" : "días"} por semana` : ""}
-                    {p.maxBookingsPerWeek ? ` · máx. ${p.maxBookingsPerWeek} por semana` : ""}
+                    {p.maxBookingsPerWeek && !isWeeklyPlan(p) ? ` · máx. ${p.maxBookingsPerWeek} por semana` : ""}
                     {p.oncePerMember && " · 1 vez por persona"}
                     {p.includesPrograms && " · Con entreno personalizado"}
                     {!p.active && " · Archivado"}
                   </div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
-                  {p.type === "unlimited" ? "Ilimitado" : "Créditos"}
+                  {isWeeklyPlan(p) ? "Veces por semana" : p.type === "unlimited" ? "Ilimitado" : "Créditos"}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
-                  {p.type === "credits" ? p.creditsPerMonth : "—"}
-                  {p.maxBookingsPerWeek ? <span className="block text-xs">máx. {p.maxBookingsPerWeek}/semana</span> : null}
+                  {p.type === "credits" ? p.creditsPerMonth : isWeeklyPlan(p) ? `${p.maxBookingsPerWeek}/semana` : "—"}
+                  {p.maxBookingsPerWeek && p.type === "credits" ? <span className="block text-xs">máx. {p.maxBookingsPerWeek}/semana</span> : null}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell text-muted-foreground">
                   {planDurationLabel(p)}
@@ -531,7 +529,8 @@ function PlanDialog({
 }) {
   const { currentTenant } = useAuth();
   const [name, setName] = useState("");
-  const [type, setType] = useState<PlanType>("unlimited");
+  // "weekly" = veces por semana: por dentro es ilimitado con máximo de reservas por semana.
+  const [type, setType] = useState<PlanType | "weekly">("unlimited");
   const [price, setPrice] = useState<number>(0);
   const [credits, setCredits] = useState<number>(8);
   const [duration, setDuration] = useState<number>(1);
@@ -548,7 +547,7 @@ function PlanDialog({
   useEffect(() => {
     if (open) {
       setName(initial?.name ?? "");
-      setType(initial?.type ?? "unlimited");
+      setType(initial && isWeeklyPlan(initial) ? "weekly" : (initial?.type ?? "unlimited"));
       setPrice(initial?.priceMonthly ?? 0);
       setCredits(initial?.creditsPerMonth ?? 8);
       const d = planDuration(initial ?? {});
@@ -569,7 +568,8 @@ function PlanDialog({
     if (type === "credits" && credits <= 0)
       return toast.error("Los créditos deben ser mayores que 0");
 
-    const realType: PlanType = fixed ? "unlimited" : type;
+    if (type === "weekly" && !(maxPerWeek > 0)) return toast.error("Indica cuántas veces por semana");
+    const realType: PlanType = fixed || type === "weekly" ? "unlimited" : type;
     const payload = {
       name: name.trim(),
       priceMonthly: Number(price),
@@ -615,11 +615,18 @@ function PlanDialog({
             ) : (
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Tipo</Label>
-              <Select value={type} onValueChange={(v) => setType(v as PlanType)}>
+              <Select
+                value={type}
+                onValueChange={(v) => {
+                  setType(v as PlanType | "weekly");
+                  if (v === "weekly" && !(maxPerWeek > 0)) setMaxPerWeek(2);
+                }}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="unlimited">Ilimitado</SelectItem>
-                  <SelectItem value="credits">Créditos</SelectItem>
+                  <SelectItem value="credits">Créditos (bono de clases)</SelectItem>
+                  <SelectItem value="weekly">Veces por semana</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -673,16 +680,20 @@ function PlanDialog({
           )}
           {!fixed && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Máximo de reservas por semana</Label>
+              <Label className="text-xs text-muted-foreground">
+                {type === "weekly" ? "Veces por semana" : "Máximo de reservas por semana"}
+              </Label>
               <NumberInput
-                min={0}
+                min={type === "weekly" ? 1 : 0}
                 max={14}
                 value={maxPerWeek}
                 placeholder="0 = sin límite"
                 onChange={(e) => setMaxPerWeek(Number(e.target.value))}
               />
               <p className="text-xs text-muted-foreground">
-                {maxPerWeek > 0
+                {type === "weekly"
+                  ? `Sin contar clases: pueden venir hasta ${maxPerWeek || "…"} ${maxPerWeek === 1 ? "vez" : "veces"} por semana (de lunes a domingo) mientras dure el plan. Tú y los coaches podéis apuntarlos igual si queréis.`
+                  : maxPerWeek > 0
                   ? `Pueden reservar hasta ${maxPerWeek} ${maxPerWeek === 1 ? "clase" : "clases"} por semana (de lunes a domingo). Tú y los coaches podéis apuntarlos igual si queréis.`
                   : "0 = sin límite: pueden reservar las veces que quieran mientras tengan clases."}
               </p>

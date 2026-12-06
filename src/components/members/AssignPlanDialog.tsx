@@ -1,3 +1,4 @@
+import { planKindLabel } from "@/lib/planDuration";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -119,9 +120,7 @@ export function AssignPlanDialog({ open, onOpenChange, userId }: Props) {
                         ? p.timesPerWeek
                           ? ` · ${p.timesPerWeek} días/semana`
                           : ""
-                        : p.type === "credits"
-                          ? ` · ${p.creditsPerMonth} créditos`
-                          : " · Ilimitado"}
+                        : ` · ${planKindLabel(p)}${p.type === "credits" && p.maxBookingsPerWeek ? ` (máx. ${p.maxBookingsPerWeek}/semana)` : ""}`}
                       {p.oncePerMember && hasUsedPlan(userId, p.id) ? " · ya lo usó" : ""}
                     </SelectItem>
                   ))}

@@ -49,3 +49,15 @@ export function durationFields(unit: PlanDurationUnit, count: number): Pick<Memb
   if (unit === "months") return { durationMonths: n, durationUnit: "months", durationCount: undefined };
   return { durationMonths: undefined, durationUnit: unit, durationCount: n };
 }
+
+/** Plan de "veces por semana": ilimitado en el mes, con un máximo de reservas por semana. */
+export function isWeeklyPlan(plan: Pick<MembershipPlan, "type" | "maxBookingsPerWeek">): boolean {
+  return plan.type === "unlimited" && (plan.maxBookingsPerWeek ?? 0) > 0;
+}
+
+/** "2 veces por semana", "Ilimitado" o "8 clases". */
+export function planKindLabel(plan: Pick<MembershipPlan, "type" | "maxBookingsPerWeek" | "creditsPerMonth">): string {
+  if (isWeeklyPlan(plan)) return `${plan.maxBookingsPerWeek} ${plan.maxBookingsPerWeek === 1 ? "vez" : "veces"} por semana`;
+  if (plan.type === "unlimited") return "Ilimitado";
+  return `${plan.creditsPerMonth ?? 0} ${plan.creditsPerMonth === 1 ? "clase" : "clases"}`;
+}
