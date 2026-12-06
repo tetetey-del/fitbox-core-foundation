@@ -75,10 +75,10 @@ export interface TenantSettings {
   /**
    * Cuando se libera un lugar en una clase con lista de espera:
    * "auto" (por defecto) = se apunta sola la primera de la lista y le llega el aviso;
-   * "offer" = se le ofrece y tiene waitlistOfferMinutes minutos para confirmarlo.
+   * "offer" = se le ofrece y tiene waitlistOfferMinutes minutos (15, 30 o 60) para confirmarlo.
    */
   waitlistMode?: "auto" | "offer";
-  /** Minutos para confirmar un lugar ofrecido (modo "offer"): 10, 30 o 60. Por defecto, 10. */
+  /** Minutos para confirmar un lugar ofrecido (modo "offer"): 15, 30 o 60. Por defecto, 15. */
   waitlistOfferMinutes?: number;
   /**
    * Si un socio cancela con menos de cancellationWindowHours horas:

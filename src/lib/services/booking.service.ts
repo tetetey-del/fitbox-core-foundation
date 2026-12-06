@@ -142,7 +142,7 @@ export interface Occupancy {
 }
 
 /** Minutos que tiene alguien de la lista de espera para confirmar un lugar que se liberó. */
-export const OFFER_MINUTES = 10;
+export const OFFER_MINUTES = 15;
 
 export function getSessionOccupancy(sessionId: string): Occupancy {
   const session = classSessionsRepo.getById(sessionId);

@@ -1,7 +1,7 @@
 -- Lista de espera configurable (06/12/2026).
 -- settings.waitlistMode: 'auto' (por defecto) = se apunta sola la primera de la lista, se descuenta el crédito
 --   y le llega "¡Ya tienes plaza!" (waitlist_promoted, con push); 'offer' = se le ofrece como antes.
--- settings.waitlistOfferMinutes: 10 (por defecto), 30 o 60, para el modo 'offer'.
+-- settings.waitlistOfferMinutes: 15 (por defecto), 30 o 60, para el modo 'offer'.
 -- settings.lateCancelPolicy: 'charge' (por defecto) = cancelar tarde se permite y descuenta la clase;
 --   'block' = el socio ya no puede cancelar dentro del plazo (avisa al gimnasio y el dueño lo quita).
 -- Si la lista de espera le dio el lugar ya dentro del plazo (autoPromotedLate), puede cancelar gratis.
@@ -27,7 +27,7 @@ begin
   v_start := public.kf_session_start(t, v_s);
   if v_start <= now() then return 0; end if;
   select case when data->'settings'->>'waitlistMode' = 'offer' then 'offer' else 'auto' end,
-         case when (data->'settings'->>'waitlistOfferMinutes') in ('30', '60') then (data->'settings'->>'waitlistOfferMinutes')::int else 10 end
+         case when (data->'settings'->>'waitlistOfferMinutes') in ('30', '60') then (data->'settings'->>'waitlistOfferMinutes')::int else 15 end
     into v_mode, v_minutes from public.tenants where id = t;
   select coalesce((data->'settings'->>'cancellationWindowHours')::numeric, 1) into v_window from public.tenants where id = t;
   v_late := v_start - now() < make_interval(secs => (v_window * 3600)::double precision);

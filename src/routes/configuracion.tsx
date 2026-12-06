@@ -81,7 +81,7 @@ function ConfigPage() {
   const [multiPerDay, setMultiPerDay] = useState(currentTenant?.settings?.multipleBookingsPerDay ?? false);
   const [lateCancel, setLateCancel] = useState<"charge" | "block">(currentTenant?.settings?.lateCancelPolicy ?? "charge");
   const [waitlistMode, setWaitlistMode] = useState<"auto" | "offer">(currentTenant?.settings?.waitlistMode ?? "auto");
-  const [offerMinutes, setOfferMinutes] = useState<number>(currentTenant?.settings?.waitlistOfferMinutes ?? 10);
+  const [offerMinutes, setOfferMinutes] = useState<number>(currentTenant?.settings?.waitlistOfferMinutes ?? 15);
   const [placeWord, setPlaceWord] = useState<PlaceWord>(placeTerms(currentTenant).word);
   const t = useTerms();
   const [currency, setCurrency] = useState<CurrencyCode>(currentTenant?.settings?.currency ?? "EUR");
@@ -102,7 +102,7 @@ function ConfigPage() {
     setMultiPerDay(currentTenant.settings?.multipleBookingsPerDay ?? false);
     setWaitlistMode(currentTenant.settings?.waitlistMode ?? "auto");
     setLateCancel(currentTenant.settings?.lateCancelPolicy ?? "charge");
-    setOfferMinutes(currentTenant.settings?.waitlistOfferMinutes ?? 10);
+    setOfferMinutes(currentTenant.settings?.waitlistOfferMinutes ?? 15);
     setCurrency(currentTenant.settings?.currency ?? "EUR");
     setWodVisibility(currentTenant.settings?.wodVisibility ?? "visible");
     setPlaceWord(placeTerms(currentTenant).word);
@@ -314,7 +314,7 @@ function ConfigPage() {
                   <Select value={String(offerMinutes)} onValueChange={(v) => setOfferMinutes(Number(v))}>
                     <SelectTrigger aria-label="Tiempo para confirmar"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="10">Tiene 10 minutos para confirmarlo</SelectItem>
+                      <SelectItem value="15">Tiene 15 minutos para confirmarlo</SelectItem>
                       <SelectItem value="30">Tiene 30 minutos para confirmarlo</SelectItem>
                       <SelectItem value="60">Tiene 1 hora para confirmarlo</SelectItem>
                     </SelectContent>

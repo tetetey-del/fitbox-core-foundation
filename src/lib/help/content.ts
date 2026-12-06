@@ -228,7 +228,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("o-sesion", "Detalle de una clase"),
         {
           type: "tip",
-          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 10, 30 o 60 minutos para confirmarlo.",
+          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 15, 30 o 60 minutos para confirmarlo.",
         },
       ],
     },
