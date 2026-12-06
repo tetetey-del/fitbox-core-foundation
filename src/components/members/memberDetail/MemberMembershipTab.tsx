@@ -10,12 +10,14 @@ import {
   cancelMembership,
   getActiveMembership,
   getPendingMembership,
+  getUpcomingMembership,
   getPlan,
 } from "@/lib/services/membership.service";
 import { notifyDataChanged } from "@/lib/data-bus";
 import { formatDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
 import { getFeeDue } from "@/lib/services/fees.service";
+import { EditMembershipDatesDialog } from "./EditMembershipDatesDialog";
 
 interface Props {
   userId: string;
@@ -26,9 +28,12 @@ interface Props {
 
 /** Bloque de membresía actual: mostrar plan/vigencia y acciones renovar/cancelar. */
 export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
-  const { currentTenant } = useAuth();
+  const { currentTenant, currentUser } = useAuth();
   const fixed = isFixedMode(currentTenant);
   const [editingSlots, setEditingSlots] = useState(false);
+  const [editingDates, setEditingDates] = useState(false);
+  // Fechas y créditos los toca solo la dueña.
+  const isOwner = currentUser?.role === "admin";
   const membership = getActiveMembership(userId);
   const plan = membership ? getPlan(membership.planId) : null;
   // Cuota vencida sin renovar: se puede cobrar y renovar desde aquí.
@@ -36,6 +41,8 @@ export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
   const expired = !membership && fee?.state === "expired" ? fee : null;
   const pending = !membership ? getPendingMembership(userId) : null;
   const pendingPlan = pending ? getPlan(pending.planId) : null;
+  const upcoming = !membership ? getUpcomingMembership(userId) : null;
+  const upcomingPlan = upcoming ? getPlan(upcoming.planId) : null;
 
   const handleAdjust = (delta: number) => {
     const res = adjustCredits(userId, delta);
@@ -119,7 +126,7 @@ export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
               : `${membership.creditsRemaining ?? 0}/${plan.creditsPerMonth} créditos`}
           </div>
           )}
-          {!fixed && plan.type === "credits" && (
+          {!fixed && plan.type === "credits" && isOwner && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">Ajustar créditos:</span>
               <Button
@@ -133,13 +140,25 @@ export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
               </Button>
               <Button variant="outline" size="sm" onClick={() => handleAdjust(1)}>
                 <Plus className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
-                Devolver 1
+                Sumar 1
               </Button>
             </div>
           )}
-          <div className="text-muted-foreground text-xs mt-2">
-            Del {formatDate(membership.startDate)} al {formatDate(membership.endDate)}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Del {formatDate(membership.startDate)} al {formatDate(membership.endDate)}</span>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setEditingDates(true)}
+                className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
+              >
+                <CalendarClock className="h-3 w-3" strokeWidth={1.5} /> Editar fechas
+              </button>
+            )}
           </div>
+          {isOwner && (
+            <EditMembershipDatesDialog open={editingDates} onOpenChange={setEditingDates} membership={membership} plan={plan} />
+          )}
         </div>
       ) : expired ? (
         <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm">
@@ -151,6 +170,22 @@ export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
             <RotateCcw className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
             Cobrar {formatMoney(expired.amount)} y renovar
           </Button>
+        </div>
+      ) : upcoming && upcomingPlan ? (
+        <div className="rounded-lg border border-border p-4 text-sm">
+          <div className="font-medium">{upcomingPlan.name} · empieza el {formatDate(upcoming.startDate)}</div>
+          <div className="text-muted-foreground mt-1">
+            Ya está cobrado. Vence el {formatDate(upcoming.endDate)}. Desde el {formatDate(upcoming.startDate)} puede reservar.
+          </div>
+          {isOwner && (
+            <>
+              <Button size="sm" variant="outline" className="mt-3" onClick={() => setEditingDates(true)}>
+                <CalendarClock className="h-3.5 w-3.5 mr-1" strokeWidth={1.5} />
+                Editar fechas
+              </Button>
+              <EditMembershipDatesDialog open={editingDates} onOpenChange={setEditingDates} membership={upcoming} plan={upcomingPlan} />
+            </>
+          )}
         </div>
       ) : pending && pendingPlan ? (
         <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-4 text-sm">
