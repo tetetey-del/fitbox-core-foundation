@@ -51,6 +51,14 @@ export function getPendingMembership(userId: string): Membership | null {
   return list[0] ?? null;
 }
 
+/** Plan ya cobrado que empieza más adelante (por ejemplo, pagó el viernes y empieza el lunes). */
+export function getUpcomingMembership(userId: string): Membership | null {
+  const today = toDateKey(new Date());
+  const list = membershipsRepo.query({ userId, status: "active" }).filter((m) => m.startDate > today);
+  list.sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return list[0] ?? null;
+}
+
 /** Vencimiento de un período del plan que empieza en `start`. */
 export function periodEnd(plan: MembershipPlan, start: Date): Date {
   return planEndDate(plan, start);
@@ -251,6 +259,25 @@ export function adjustCredits(userId: string, delta: number): { ok: boolean; rem
   const remaining = Math.max(0, (membership.creditsRemaining ?? 0) + delta);
   membershipsRepo.update(membership.id, { creditsRemaining: remaining });
   return { ok: true, remaining };
+}
+
+/**
+ * Cambiar a mano las fechas de una membresía (solo la dueña): por ejemplo, si pagó el viernes y
+ * empieza el lunes, si se registró el pago tarde o para alargarla por vacaciones.
+ */
+export function updateMembershipDates(
+  membershipId: string,
+  startDate: string,
+  endDate: string,
+): { ok: boolean; reason?: string } {
+  const m = membershipsRepo.getById(membershipId);
+  if (!m) return { ok: false, reason: "La membresía no existe" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    return { ok: false, reason: "Revisa las fechas" };
+  }
+  if (endDate < startDate) return { ok: false, reason: "El vencimiento no puede ser antes del inicio" };
+  membershipsRepo.update(membershipId, { startDate, endDate });
+  return { ok: true };
 }
 
 // ---- Pagos ----
