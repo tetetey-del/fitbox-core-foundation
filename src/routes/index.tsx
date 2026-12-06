@@ -4,6 +4,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { LandingPage } from "@/components/landing/LandingPage";
 
 export const Route = createFileRoute("/")({
+  // La página de Kinflow se llama Kinflow aunque se haya entrado antes por el link de un box
+  // (el nombre del box queda solo para la app de ese box).
+  head: () => ({ meta: [{ title: "Kinflow — Gestión para gimnasios y boxes" }] }),
   component: Index,
 });
 
