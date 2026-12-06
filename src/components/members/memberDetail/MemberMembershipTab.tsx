@@ -18,6 +18,7 @@ import { formatDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
 import { getFeeDue } from "@/lib/services/fees.service";
 import { EditMembershipDatesDialog } from "./EditMembershipDatesDialog";
+import { planKindLabel } from "@/lib/planDuration";
 
 interface Props {
   userId: string;
@@ -122,8 +123,8 @@ export function MemberMembershipTab({ userId, onAssign, onPay }: Props) {
           ) : (
           <div className="text-muted-foreground mt-1">
             {plan.type === "unlimited"
-              ? "Ilimitado"
-              : `${membership.creditsRemaining ?? 0}/${plan.creditsPerMonth} créditos`}
+              ? planKindLabel(plan)
+              : `${membership.creditsRemaining ?? 0}/${plan.creditsPerMonth} créditos${plan.maxBookingsPerWeek ? ` · máx. ${plan.maxBookingsPerWeek} por semana` : ""}`}
           </div>
           )}
           {!fixed && plan.type === "credits" && isOwner && (
