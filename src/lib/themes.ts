@@ -176,6 +176,22 @@ const FLOW: ThemeDef = {
     destructiveForeground: "#FFFFFF",
   },
 };
+/** El fondo de Kinflow con botones amarillos (para gimnasios negro y amarillo, como Old School o BORA). */
+const FLOW_AMARILLO: ThemeDef = {
+  id: "flow-amarillo",
+  name: "Flow Amarillo",
+  description: "El fondo petróleo de Kinflow con botones amarillos.",
+  mode: "dark",
+  previewAccent: "#F5C518",
+  vars: {
+    ...FLOW.vars,
+    primary: "#F5C518",
+    primaryForeground: "#0E2A3A",
+    accent: "#2E3B2A",
+    accentForeground: "#F5C518",
+    ring: "#F5C518",
+  },
+};
 const CHIA: ThemeDef = {
   id: "chia",
   name: "Chia",
@@ -235,6 +251,7 @@ const CORPORATE_BLUE: ThemeDef = {
 
 export const THEMES: ThemeDef[] = [
   FLOW,
+  FLOW_AMARILLO,
   CHIA,
   DARK_CARBON,
   LIGHT_CLEAN,
