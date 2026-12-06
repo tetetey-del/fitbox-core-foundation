@@ -80,6 +80,12 @@ export interface TenantSettings {
   waitlistMode?: "auto" | "offer";
   /** Minutos para confirmar un lugar ofrecido (modo "offer"): 10, 30 o 60. Por defecto, 10. */
   waitlistOfferMinutes?: number;
+  /**
+   * Si un socio cancela con menos de cancellationWindowHours horas:
+   * "charge" (por defecto) = puede cancelar, pero se le descuenta la clase (el lugar pasa a la lista de espera);
+   * "block" = ya no puede cancelar: tiene que avisar al gimnasio, que lo quita desde la clase.
+   */
+  lateCancelPolicy?: "charge" | "block";
   /** Si los socios pueden reservar más de una clase de la misma actividad el mismo día. Por defecto, no. */
   multipleBookingsPerDay?: boolean;
   enabledModules?: TenantModules;
@@ -308,8 +314,13 @@ export interface Booking extends BaseEntity {
   offerExpiresAt?: string;
   /** true si se le venció el plazo para confirmar. */
   offerExpired?: boolean;
-  /** Apuntada sola desde la lista de espera: si cancela, no se le descuenta la clase aunque sea tarde. */
+  /** Apuntada sola desde la lista de espera. */
   autoPromoted?: boolean;
+  /**
+   * La lista de espera le dio el lugar cuando ya faltaban menos horas que el plazo de cancelación:
+   * puede cancelar siempre y sin que se le descuente (nunca tuvo tiempo de cancelar a tiempo).
+   */
+  autoPromotedLate?: boolean;
   /** Lugar de un turno fijo (no es una reserva guardada). */
   fixed?: boolean;
 }

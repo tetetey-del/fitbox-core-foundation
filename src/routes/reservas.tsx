@@ -32,6 +32,8 @@ import {
   findSameActivityBookingOnDay,
   hasSessionStarted,
   isLateCancellation,
+  lateCancelBlockedReason,
+  memberCancelRule,
   cancelBooking,
   getUserBooking,
   bookingWindowCheck,
@@ -206,7 +208,10 @@ function ReservasPage() {
   /** Recordatorio de la ventana de cancelación del box. */
   const cancelReminder = (s: ClassSession) => {
     const h = isLateCancellation(s).windowHours;
-    return `Recuerda que puedes cancelar sin penalización hasta ${h === 1 ? "1 hora" : `${h} horas`} antes.`;
+    const hh = h === 1 ? "1 hora" : `${h} horas`;
+    return currentTenant?.settings?.lateCancelPolicy === "block"
+      ? `Recuerda: puedes cancelar hasta ${hh} antes. Después ya no se puede cancelar desde la app.`
+      : `Recuerda que puedes cancelar sin penalización hasta ${hh} antes.`;
   };
 
   const confirmPending = async () => {
@@ -449,6 +454,11 @@ function ReservasPage() {
             const when = `${formatLongDay(pending.session.date)} a las ${pending.session.startTime}`;
             const occ = occByS.get(pending.session.id);
             const full = pending.action === "book" && !!occ && occ.free <= 0;
+            // Socio cancelando: según el plazo y la política del gimnasio, se descuenta o ya no puede.
+            const myBooking = pending.action === "cancel" && currentUser ? getUserBooking(pending.session.id, currentUser.id) : null;
+            const isMemberActor = currentUser?.role === "member";
+            const cancelRule = myBooking && isMemberActor ? memberCancelRule(myBooking, pending.session) : null;
+            const cancelBlocked = !!cancelRule && !cancelRule.allowed;
             return (
               <>
                 <AlertDialogHeader>
@@ -466,17 +476,23 @@ function ReservasPage() {
                           <p className="text-xs">{cancelReminder(pending.session)}</p>
                         </>
                       )}
-                      {pending.action === "cancel" && (
+                      {pending.action === "cancel" && !cancelBlocked && (
                         <p>{`¿Cancelar tu reserva de ${shortClassLabel(pending.session)}?`}</p>
                       )}
+                      {pending.action === "cancel" && cancelRule?.charged && (
+                        <p className="text-xs">Faltan menos de {cancelRule.windowHours === 1 ? "1 hora" : `${cancelRule.windowHours} horas`}: si cancelas, la clase se te descuenta igual.</p>
+                      )}
+                      {cancelBlocked && cancelRule && <p>{lateCancelBlockedReason(cancelRule.windowHours)}</p>}
                     </div>
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{pending.action === "book" ? "Cancelar" : "Volver"}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmPending}>
-                    {pending.action === "book" ? (full ? "Entrar en espera" : "Confirmar") : "Sí, cancelar"}
-                  </AlertDialogAction>
+                  <AlertDialogCancel>{pending.action === "book" ? "Cancelar" : cancelBlocked ? "Entendido" : "Volver"}</AlertDialogCancel>
+                  {!cancelBlocked && (
+                    <AlertDialogAction onClick={confirmPending}>
+                      {pending.action === "book" ? (full ? "Entrar en espera" : "Confirmar") : "Sí, cancelar"}
+                    </AlertDialogAction>
+                  )}
                 </AlertDialogFooter>
               </>
             );

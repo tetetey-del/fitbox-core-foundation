@@ -79,6 +79,7 @@ function ConfigPage() {
   const [attendanceMode, setAttendanceMode] = useState<"bookings" | "fixed">(currentTenant?.settings?.attendanceMode ?? "bookings");
   const canFixed = planAllows(currentTenant, "fixedSlots");
   const [multiPerDay, setMultiPerDay] = useState(currentTenant?.settings?.multipleBookingsPerDay ?? false);
+  const [lateCancel, setLateCancel] = useState<"charge" | "block">(currentTenant?.settings?.lateCancelPolicy ?? "charge");
   const [waitlistMode, setWaitlistMode] = useState<"auto" | "offer">(currentTenant?.settings?.waitlistMode ?? "auto");
   const [offerMinutes, setOfferMinutes] = useState<number>(currentTenant?.settings?.waitlistOfferMinutes ?? 10);
   const [placeWord, setPlaceWord] = useState<PlaceWord>(placeTerms(currentTenant).word);
@@ -100,6 +101,7 @@ function ConfigPage() {
     setAttendanceMode(currentTenant.settings?.attendanceMode ?? "bookings");
     setMultiPerDay(currentTenant.settings?.multipleBookingsPerDay ?? false);
     setWaitlistMode(currentTenant.settings?.waitlistMode ?? "auto");
+    setLateCancel(currentTenant.settings?.lateCancelPolicy ?? "charge");
     setOfferMinutes(currentTenant.settings?.waitlistOfferMinutes ?? 10);
     setCurrency(currentTenant.settings?.currency ?? "EUR");
     setWodVisibility(currentTenant.settings?.wodVisibility ?? "visible");
@@ -120,6 +122,7 @@ function ConfigPage() {
         multipleBookingsPerDay: multiPerDay,
         waitlistMode,
         waitlistOfferMinutes: offerMinutes,
+        lateCancelPolicy: lateCancel,
         currency,
         wodVisibility,
         placeWord,
@@ -218,8 +221,18 @@ function ConfigPage() {
                   value={cancellationWindow}
                   onChange={(e) => setCancellationWindow(Number(e.target.value))}
                 />
+                <Select value={lateCancel} onValueChange={(v) => setLateCancel(v as "charge" | "block")}>
+                  <SelectTrigger aria-label="Si cancelan con menos antelación"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="charge">Con menos antelación pueden cancelar, pero se les descuenta la clase</SelectItem>
+                    <SelectItem value="block">Con menos antelación ya no pueden cancelar</SelectItem>
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  Si un socio cancela con menos antelación, la clase se le descuenta igual.
+                  {lateCancel === "charge"
+                    ? "Su lugar pasa a la lista de espera, así la clase no queda con un hueco."
+                    : "Tienen que avisarte, y tú los quitas desde la clase: su lugar pasa solo a la lista de espera."}{" "}
+                  Si la lista de espera le da el lugar a alguien cuando ya falta menos, puede cancelar sin que se le descuente.
                 </p>
               </div>
               <div className="flex items-start justify-between gap-4 rounded-md border border-border p-3">

@@ -115,6 +115,23 @@ export function isLateCancellation(session: ClassSession): { late: boolean; wind
   return { late: remaining < windowHours, windowHours };
 }
 
+/** Qué pasa si el socio cancela ahora su reserva (según el plazo y la política del box). */
+export function memberCancelRule(
+  booking: Pick<Booking, "status" | "autoPromotedLate">,
+  session: ClassSession,
+): { allowed: boolean; charged: boolean; windowHours: number } {
+  const { late, windowHours } = isLateCancellation(session);
+  if (booking.status !== "confirmed" || !late || booking.autoPromotedLate) return { allowed: true, charged: false, windowHours };
+  const block = tenantsRepo.getById(session.tenantId)?.settings?.lateCancelPolicy === "block";
+  return { allowed: !block, charged: !block, windowHours };
+}
+
+/** Texto cuando el socio ya no puede cancelar por su cuenta. */
+export function lateCancelBlockedReason(windowHours: number): string {
+  const h = windowHours === 1 ? "1 hora" : `${windowHours} horas`;
+  return `Ya no puedes cancelar: faltan menos de ${h} para la clase. Si no puedes venir, avisa al ${currentTerms().place}.`;
+}
+
 export interface Occupancy {
   confirmed: Booking[];
   waitlist: Booking[];
@@ -303,9 +320,11 @@ export function cancelBooking(bookingId: string, actorRole: UserRole): CancelRes
   if (!isStaff && hasSessionStarted(session)) {
     return { ok: false, reason: "La clase ya empezó: ya no se puede cancelar" };
   }
-  // Cancelación tarde del propio socio: se permite, pero la clase se descuenta igual.
-  // Si la apuntó sola la lista de espera, no: no eligió esa hora.
-  const charged = !isStaff && booking.status === "confirmed" && !booking.autoPromoted && isLateCancellation(session).late;
+  // Cancelación tarde del propio socio: según el box, se descuenta la clase o no se permite.
+  // Si la lista de espera le dio el lugar ya dentro del plazo, puede cancelar gratis.
+  const rule = memberCancelRule(booking, session);
+  if (!isStaff && !rule.allowed) return { ok: false, reason: lateCancelBlockedReason(rule.windowHours) };
+  const charged = !isStaff && rule.charged;
 
   const wasConfirmed = booking.status === "confirmed";
   const hadSpot = booking.status === "confirmed" || booking.status === "offered";
@@ -362,7 +381,12 @@ function promoteNextFromWaitlist(sessionId: string): Booking | undefined {
     const tpl = classTemplatesRepo.getById(session.templateId);
     if (mode === "auto") {
       if (check.needsCredit && !consumeCredit(candidate.userId)) continue;
-      const updated = bookingsRepo.update(candidate.id, { status: "confirmed", position: undefined, autoPromoted: true });
+      const updated = bookingsRepo.update(candidate.id, {
+        status: "confirmed",
+        position: undefined,
+        autoPromoted: true,
+        autoPromotedLate: isLateCancellation(session).late,
+      });
       const rest = getSessionOccupancy(sessionId).waitlist;
       rest.forEach((b, i) => bookingsRepo.update(b.id, { position: i + 1 }));
       notify({
@@ -370,7 +394,11 @@ function promoteNextFromWaitlist(sessionId: string): Booking | undefined {
         userId: candidate.userId,
         type: "waitlist_promoted",
         title: "¡Ya tienes plaza!",
-        body: `Te apuntamos a ${tpl?.name ?? "la clase"} · ${formatDate(session.date)} a las ${session.startTime}. Si al final no puedes ir, cancela la reserva para dejarle el lugar a otra persona.`,
+        body: `Te apuntamos a ${tpl?.name ?? "la clase"} · ${formatDate(session.date)} a las ${session.startTime}. ${
+          isLateCancellation(session).late
+            ? "Si al final no puedes ir, cancélala desde Reservas: no se te descontará."
+            : "Si al final no puedes ir, cancela la reserva para dejarle el lugar a otra persona."
+        }`,
         linkTo: "/reservas",
       });
       return updated ?? undefined;
