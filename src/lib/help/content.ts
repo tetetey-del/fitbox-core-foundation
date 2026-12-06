@@ -78,7 +78,8 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             `**Nombre** y **¿Cómo lo llamas?**: gimnasio, box, centro o estudio. La app usa esa palabra en todos lados.`,
             "**¿Cómo se organizan las clases?**: **Con reservas** (cada socio reserva desde la app) o **Turnos fijos** (cada socio tiene sus días y horarios; planes Pro y Business).",
             "**Cancelar sin cargo hasta**: cuántas horas antes de la clase pueden cancelar sin perder la clase.",
-            "**Con menos antelación**: eliges si pueden cancelar igual (se les descuenta la clase y el lugar pasa a la lista de espera) o si ya no pueden cancelar (te avisan y tú los quitas desde la clase).",
+            "**Con menos antelación**: eliges si pueden cancelar igual (se les descuenta la clase y el lugar pasa a la lista de espera) o si ya no pueden cancelar (te avisan y tú los quitas desde la clase: el lugar pasa solo a la lista de espera).",
+            "**Cuando se libera un lugar (lista de espera)**: **Se apunta sola la primera de la lista** (por defecto; le llega el aviso \"¡Ya tienes plaza!\") o **Se le ofrece y tiene que confirmarlo** en 15, 30 o 60 minutos. Si la lista le da el lugar a alguien cuando ya falta menos que el plazo de cancelación, esa persona puede cancelar sin que se le descuente.",
             "**Más de una clase por día**: si está apagado, cada socio puede reservar una sola clase de cada actividad por día.",
             "**Cuándo pueden reservar**: **Hasta X días antes** (cada día se abre un día más) o **Por semana** (la semana siguiente se abre entera el día que elijas, desde las 00:00, y a los socios les llega un aviso a las 8:00).",
             `**Moneda** y **Visibilidad del ${wod}**: si los socios lo ven al publicarlo, al día siguiente o nunca.`,
@@ -96,7 +97,8 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
           type: "steps",
           items: [
             "Ve a **Configuración → Apariencia**.",
-            "Elige un tema y el **color de acento** (el color de los botones).",
+            "Elige un **tema**: define el fondo y el color de los **botones**. En cada tarjeta ves el botón con su color y, al lado, un puntito con el color de acento. Por ejemplo, **Flow Amarillo** es el fondo petróleo de Kinflow con botones amarillos, ideal si tu marca es negra y amarilla.",
+            "Si quieres, cambia el **color de acento**: el color de los detalles (subrayados, marcas destacadas). Si lo dejas vacío, usa el del tema.",
             "Sube tu **logo** (PNG o JPG; mejor con fondo transparente).",
             "Revisa el **Ícono de la app**: así lo verán tus socios en la pantalla de inicio. Puedes cambiar el tamaño del logo y el fondo.",
             "Toca **Guardar apariencia**.",
@@ -122,14 +124,19 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         {
           type: "list",
           items: [
-            "**Tipo**: **Ilimitado** (todas las clases que quiera) o **Créditos** (un número de clases).",
+            "**Tipo**: **Ilimitado** (todas las clases que quiera), **Créditos** (un bono con un número de clases) o **Veces por semana** (por ejemplo, 2 veces por semana, sin contar clases).",
             "**Precio**: 0 = gratis (por ejemplo, la clase de prueba).",
             "**Duración**: en días, semanas o meses. Ejemplos: 1 mes, 3 meses (trimestral), 30 días (un bono), 1 semana (semana de prueba).",
             "**Clases incluidas**: solo en los planes por créditos.",
+            "**Máximo de reservas por semana**: cuántas clases pueden reservar por semana (de lunes a domingo) por su cuenta. 0 = sin límite. Tú y los coaches podéis apuntarlos igual, por ejemplo para recuperar una semana que faltaron.",
             "**Solo una vez por persona**: para la clase de prueba.",
             "**Incluye entreno personalizado**: los socios con este plan ven Rutinas y se les pueden asignar.",
             "**Plan activo**: si lo apagas, el plan se archiva y ya no se puede asignar (los que lo tienen lo siguen teniendo).",
           ],
+        },
+        {
+          type: "tip",
+          text: "**¿8 créditos con máximo 2 por semana o \"2 veces por semana\"?** Las dos dejan venir 2 veces por semana. La diferencia es el total: con **8 créditos** hay un tope de 8 clases en el plan y la socia ve cuántas le quedan; con **Veces por semana** no hay total, solo el límite semanal (en un mes de 5 semanas puede venir 10 veces).",
         },
         img("o-plan-nuevo", "Nuevo plan"),
         img("o-planes", "Lista de planes"),
@@ -228,7 +235,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("o-sesion", "Detalle de una clase"),
         {
           type: "tip",
-          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 15, 30 o 60 minutos para confirmarlo.",
+          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar (porque alguien cancela o porque tú lo quitas), por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 15, 30 o 60 minutos para confirmarlo.",
         },
       ],
     },
@@ -251,13 +258,13 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("o-nuevo-socio", "Nuevo socio"),
         {
           type: "p",
-          text: "Toca un socio de la lista para abrir su **ficha**: sus datos, las notas de los coaches, su membresía (asignar plan, renovar, cancelar o ajustar créditos), sus pagos y su asistencia.",
+          text: "Toca un socio de la lista para abrir su **ficha**: sus datos, las notas de los coaches, su membresía (asignar plan, renovar, cancelar, **Editar fechas** y **Quitar 1 / Sumar 1** clase), sus pagos y su asistencia. Las fechas y las clases solo las cambia la dueña o el dueño.",
         },
         img("o-ficha", "Ficha del socio"),
         img("o-socios", "Lista de socios"),
         {
           type: "tip",
-          text: "Si un socio no recibió la invitación, en su ficha toca **Invitar a la app** para mandársela otra vez.",
+          text: "Si un socio no recibió la invitación, en su ficha toca **Invitar a la app** para mandársela otra vez. Arriba de la lista de socios están las **invitaciones pendientes** (quien todavía no creó su cuenta); las aceptadas quedan plegadas en **Ver todas**.",
         },
       ],
     },
@@ -286,6 +293,10 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             "Si paga **antes de que venza**, el período nuevo empieza cuando termina el actual: no pierde días.",
             "Si paga **atrasado**, empieza el día del pago. Puedes cambiar la fecha si lo prefieres.",
           ],
+        },
+        {
+          type: "p",
+          text: "**Cambiar las fechas después**: en la ficha, junto a \"Del … al …\", toca **Editar fechas**. Si cambias el inicio, el vencimiento se calcula solo; también puedes cambiarlo a mano (por ejemplo, para alargarlo por vacaciones). Si el inicio queda en el futuro (pagó el viernes y empieza el lunes), la ficha dice **empieza el …** y no puede reservar hasta ese día.",
         },
         {
           type: "p",
@@ -419,7 +430,9 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         {
           type: "list",
           items: [
-            "**Un socio no puede reservar.** Mira su ficha: puede estar **Pendiente de pago**, con la cuota **vencida** o sin créditos. También puede ser que la clase todavía no esté abierta (según **Cuándo pueden reservar**).",
+            "**Un socio no puede reservar.** Mira su ficha: puede estar **Pendiente de pago**, con la cuota **vencida**, sin créditos, con un plan que **empieza más adelante** o con el **máximo de reservas por semana** ya usado. También puede ser que la clase todavía no esté abierta (según **Cuándo pueden reservar**).",
+            "**Un socio quiere cancelar y la app no lo deja.** Si elegiste que con poca antelación **ya no pueden cancelar**, te tiene que avisar a ti: quítalo desde la clase en **Reservas** y el lugar pasa solo a la lista de espera.",
+            "**No veo un botón para guardar en una ventana.** Los botones están siempre abajo de la ventana. Si la ventana del navegador es más grande que la pantalla, haz doble clic en la barra de arriba del navegador para que se ajuste.",
             "**Un socio no recibe las notificaciones.** En el iPhone solo llegan si instaló la app en la pantalla de inicio y la abre desde ese ícono. Además tiene que tocar **Activar avisos** (en Mi cuenta).",
             "**Cambié el logo y en el móvil se ve el viejo.** Borra el ícono de la pantalla de inicio y vuelve a añadirlo.",
             "**Me equivoqué al generar el horario.** En **Clases → Sesiones próximas** puedes cancelar las clases que sobran. Si es un festivo, mejor usa **Días cerrados**.",
@@ -560,7 +573,8 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
           type: "list",
           items: [
             "**Si la clase está llena**, entras en **lista de espera**. Si se libera un lugar, te avisamos: según tu gimnasio, quedas apuntado directamente o tienes unos minutos para confirmarlo desde Reservas.",
-            "**Para cancelar**, toca **Cancelar** en Mis próximas clases. Si cancelas con poca antelación, la clase se descuenta igual.",
+            "**Para cancelar**, toca **Cancelar** en Mis próximas clases. Si cancelas con poca antelación, según tu gimnasio la clase se descuenta igual o ya no se puede cancelar desde la app (en ese caso, avisa a tu gimnasio).",
+            "**Si tu plan tiene un máximo por semana** (por ejemplo, 2), la semana va de lunes a domingo. Si quieres venir otro día, pídeselo a tu gimnasio.",
             `**Arriba de las clases** está el ${wod}, para saber qué toca.`,
           ],
         },
@@ -578,7 +592,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("m-membresia", "Mi membresía", true),
         {
           type: "tip",
-          text: `Si tu plan dice **Pendiente de pago**, empieza a correr cuando el ${place} registre tu pago. Hasta entonces no puedes reservar.`,
+          text: `Si tu plan dice **Pendiente de pago**, empieza a correr cuando el ${place} registre tu pago. Hasta entonces no puedes reservar. Si dice **Empieza el…**, ya está pagado y puedes reservar desde ese día.`,
         },
       ],
     },
@@ -606,7 +620,8 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         {
           type: "list",
           items: [
-            "**No puedo reservar.** Puede que tu cuota esté vencida o pendiente de pago, que no te queden clases o que esa semana todavía no esté abierta. Lo ves en Membresía o te lo dice la app al intentar reservar.",
+            "**No puedo reservar.** Puede que tu cuota esté vencida o pendiente de pago, que no te queden clases, que ya hayas usado tus clases de esta semana o que esa semana todavía no esté abierta. Te lo dice la app al intentar reservar.",
+            "**Me apuntaron solo/a desde la lista de espera y no puedo ir.** Cancela desde Reservas. Si te dieron el lugar cuando ya faltaba poco para la clase, no se te descuenta.",
             "**No me llegan los avisos.** Entra desde el ícono de la pantalla de inicio y toca **Activar avisos** en Mi cuenta.",
             "**Olvidé mi contraseña.** En la pantalla de entrar, toca **¿Olvidaste tu contraseña?** y te llega un email.",
             `**Otra duda.** Habla con tu ${place}: ellos manejan tu plan y tus clases.`,
