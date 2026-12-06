@@ -72,6 +72,20 @@ export interface TenantSettings {
   bookingMode?: "rolling" | "weekly";
   /** Reservas por semana: qué día se abre la semana siguiente (0 = lunes … 6 = domingo). */
   bookingOpenWeekday?: number;
+  /**
+   * Cuando se libera un lugar en una clase con lista de espera:
+   * "auto" (por defecto) = se apunta sola la primera de la lista y le llega el aviso;
+   * "offer" = se le ofrece y tiene waitlistOfferMinutes minutos (15, 30 o 60) para confirmarlo.
+   */
+  waitlistMode?: "auto" | "offer";
+  /** Minutos para confirmar un lugar ofrecido (modo "offer"): 15, 30 o 60. Por defecto, 15. */
+  waitlistOfferMinutes?: number;
+  /**
+   * Si un socio cancela con menos de cancellationWindowHours horas:
+   * "charge" (por defecto) = puede cancelar, pero se le descuenta la clase (el lugar pasa a la lista de espera);
+   * "block" = ya no puede cancelar: tiene que avisar al gimnasio, que lo quita desde la clase.
+   */
+  lateCancelPolicy?: "charge" | "block";
   /** Si los socios pueden reservar más de una clase de la misma actividad el mismo día. Por defecto, no. */
   multipleBookingsPerDay?: boolean;
   enabledModules?: TenantModules;
@@ -300,6 +314,13 @@ export interface Booking extends BaseEntity {
   offerExpiresAt?: string;
   /** true si se le venció el plazo para confirmar. */
   offerExpired?: boolean;
+  /** Apuntada sola desde la lista de espera. */
+  autoPromoted?: boolean;
+  /**
+   * La lista de espera le dio el lugar cuando ya faltaban menos horas que el plazo de cancelación:
+   * puede cancelar siempre y sin que se le descuente (nunca tuvo tiempo de cancelar a tiempo).
+   */
+  autoPromotedLate?: boolean;
   /** Lugar de un turno fijo (no es una reserva guardada). */
   fixed?: boolean;
 }

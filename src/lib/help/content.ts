@@ -78,6 +78,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             `**Nombre** y **¿Cómo lo llamas?**: gimnasio, box, centro o estudio. La app usa esa palabra en todos lados.`,
             "**¿Cómo se organizan las clases?**: **Con reservas** (cada socio reserva desde la app) o **Turnos fijos** (cada socio tiene sus días y horarios; planes Pro y Business).",
             "**Cancelar sin cargo hasta**: cuántas horas antes de la clase pueden cancelar sin perder la clase.",
+            "**Con menos antelación**: eliges si pueden cancelar igual (se les descuenta la clase y el lugar pasa a la lista de espera) o si ya no pueden cancelar (te avisan y tú los quitas desde la clase).",
             "**Más de una clase por día**: si está apagado, cada socio puede reservar una sola clase de cada actividad por día.",
             "**Cuándo pueden reservar**: **Hasta X días antes** (cada día se abre un día más) o **Por semana** (la semana siguiente se abre entera el día que elijas, desde las 00:00, y a los socios les llega un aviso a las 8:00).",
             `**Moneda** y **Visibilidad del ${wod}**: si los socios lo ven al publicarlo, al día siguiente o nunca.`,
@@ -227,7 +228,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         img("o-sesion", "Detalle de una clase"),
         {
           type: "tip",
-          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, se le ofrece al primero de la lista, que tiene 10 minutos para confirmarlo.",
+          text: "Si la clase está llena, el socio entra en **lista de espera**. Cuando se libera un lugar, por defecto **se apunta solo el primero de la lista** y le llega un aviso. En **Configuración** puedes cambiarlo para que se le ofrezca y tenga 15, 30 o 60 minutos para confirmarlo.",
         },
       ],
     },
@@ -558,7 +559,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
         {
           type: "list",
           items: [
-            "**Si la clase está llena**, entras en **lista de espera**. Si se libera un lugar, te avisamos y tienes 10 minutos para confirmarlo.",
+            "**Si la clase está llena**, entras en **lista de espera**. Si se libera un lugar, te avisamos: según tu gimnasio, quedas apuntado directamente o tienes unos minutos para confirmarlo desde Reservas.",
             "**Para cancelar**, toca **Cancelar** en Mis próximas clases. Si cancelas con poca antelación, la clase se descuenta igual.",
             `**Arriba de las clases** está el ${wod}, para saber qué toca.`,
           ],
