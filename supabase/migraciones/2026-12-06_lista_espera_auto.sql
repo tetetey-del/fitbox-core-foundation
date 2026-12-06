@@ -1,4 +1,4 @@
--- Lista de espera configurable (06/12/2026).
+-- Lista de espera configurable (06/12/2026). APLICADA en Supabase el 06/12/2026 (kinflow_lista_espera_y_cancelacion).
 -- settings.waitlistMode: 'auto' (por defecto) = se apunta sola la primera de la lista, se descuenta el crédito
 --   y le llega "¡Ya tienes plaza!" (waitlist_promoted, con push); 'offer' = se le ofrece como antes.
 -- settings.waitlistOfferMinutes: 15 (por defecto), 30 o 60, para el modo 'offer'.
@@ -88,7 +88,7 @@ begin
                     $b$  if v_charged and (select data->'settings'->>'lateCancelPolicy' from public.tenants where id = t) = 'block' then
     return jsonb_build_object('ok', false, 'reason', format(
       'Ya no puedes cancelar: faltan menos de %s para la clase. Si no puedes venir, avisa al %s.',
-      case when v_window = 1 then '1 hora' else trim(to_char(v_window, 'FM999990.##')) || ' horas' end,
+      case when v_window = 1 then '1 hora' else rtrim(to_char(v_window, 'FM999990.##'), '.') || ' horas' end,
       coalesce(nullif((select data->'settings'->>'placeWord' from public.tenants where id = t), ''), 'gimnasio')));
   end if;
 
