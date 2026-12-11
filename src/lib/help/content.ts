@@ -415,6 +415,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             "**Pro** (59 €/mes): hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas, tienda y salud.",
             "**Business** (99 €/mes): todo lo del Pro, socios y sedes sin límite, y puesta en marcha acompañada.",
             "Durante la prueba puedes sumar todos los socios que quieras. Si pasas de 150, te avisamos que al terminarla te corresponde el Business.",
+            "Cuando termina la prueba **la app no se corta**: sigue funcionando igual para ti y tus socios mientras eliges un plan. Te lo recordamos con un aviso arriba en tu inicio.",
           ],
         },
         {

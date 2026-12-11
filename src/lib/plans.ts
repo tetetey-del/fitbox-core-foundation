@@ -119,11 +119,17 @@ export function trialDaysLeft(sub: TenantSubscription, now = new Date()): number
   return Math.ceil((new Date(sub.trialEndsAt).getTime() - now.getTime()) / 86_400_000);
 }
 
-/** ¿Está bloqueado? (a mano, o la prueba terminó sin activar un plan) */
-export function isBlocked(sub: TenantSubscription, now = new Date()): boolean {
-  if (sub.status === "blocked") return true;
-  const left = trialDaysLeft(sub, now);
-  return left !== null && new Date(sub.trialEndsAt!).getTime() < now.getTime();
+/**
+ * ¿Está bloqueado? Solo cuando la plataforma lo pausa a mano.
+ * Que termine la prueba NO bloquea: el box sigue funcionando y la plataforma decide si lo pausa.
+ */
+export function isBlocked(sub: TenantSubscription): boolean {
+  return sub.status === "blocked";
+}
+
+/** ¿La prueba ya terminó y todavía no se pasó a un plan activo? */
+export function trialExpired(sub: TenantSubscription, now = new Date()): boolean {
+  return sub.status === "trial" && !!sub.trialEndsAt && new Date(sub.trialEndsAt).getTime() < now.getTime();
 }
 
 /** Módulos que el plan deja usar (se combinan con los que el dueño activa). */
