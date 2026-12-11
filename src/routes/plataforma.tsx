@@ -99,7 +99,7 @@ function PlatformPage() {
           <h1 className="text-2xl font-semibold">Boxes</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {counts.total} en total · {counts.trial} en prueba · {counts.active} activos · {counts.blocked} bloqueados.
-            Un box en prueba se bloquea solo cuando termina la prueba, hasta que lo pases a "Activo".
+            Cuando termina la prueba, el box sigue funcionando: si no contrata, lo pausas tú poniéndolo en "Bloqueado".
           </p>
           <p className="mt-1 text-sm">
             Cobro mensual de los boxes activos: <span className="font-semibold">{monthly.toLocaleString("es-ES")} €</span>
@@ -217,6 +217,9 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
           )}
           {box.blocked && (
             <span className="rounded border border-destructive/30 bg-destructive/20 px-1.5 py-0.5 text-[10px] font-medium text-destructive">BLOQUEADO</span>
+          )}
+          {!box.blocked && box.status === "trial" && box.trialEndsAt && new Date(box.trialEndsAt).getTime() < Date.now() && (
+            <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">PRUEBA VENCIDA · sigue funcionando</span>
           )}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">

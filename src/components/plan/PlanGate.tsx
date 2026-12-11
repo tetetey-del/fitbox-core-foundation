@@ -3,31 +3,36 @@ import { Clock, Lock, Users, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { PLANS, isBlocked, overPlanInTrial, subscriptionOf, trialDaysLeft } from "@/lib/plans";
+import { PLANS, isBlocked, overPlanInTrial, subscriptionOf, trialDaysLeft, trialExpired } from "@/lib/plans";
 import { SupportContact } from "./SupportContact";
 import { currentTerms } from "@/lib/placeTerms";
 
-/** Aviso al dueño cuando faltan 5 días o menos para que termine la prueba. */
+/**
+ * Aviso al dueño cuando faltan 5 días o menos para que termine la prueba,
+ * y también cuando ya terminó (la app sigue funcionando hasta que la plataforma la pause).
+ */
 export function TrialBanner() {
   const { currentTenant, currentUser } = useAuth();
   if (currentUser?.role !== "admin") return null;
   const sub = subscriptionOf(currentTenant);
   const left = trialDaysLeft(sub);
-  if (left === null || left > 5 || left <= 0) return null;
+  const ended = trialExpired(sub);
+  if (left === null || (!ended && left > 5)) return null;
   return (
     <div className="mb-6 rounded-lg border p-4" style={{ borderColor: "color-mix(in srgb, var(--brand) 45%, transparent)", backgroundColor: "color-mix(in srgb, var(--brand) 10%, transparent)" }}>
       <div className="flex items-start gap-3">
         <Clock className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} style={{ color: "var(--brand)" }} />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="font-medium">
-            Tu prueba gratis termina {left === 1 ? "mañana" : `en ${left} días`}
+            {ended ? "Tu prueba gratis terminó" : left <= 1 ? "Tu prueba gratis termina mañana" : `Tu prueba gratis termina en ${left} días`}
           </div>
           <p className="text-sm text-muted-foreground">
-            ¿Te está gustando Kinflow? Si tienes alguna duda, escríbeme y lo vemos. Para seguir usando la app, elige
-            un plan: Starter {PLANS.starter.priceMonthly} €, Pro {PLANS.pro.priceMonthly} € o Business {PLANS.business.priceMonthly} € al mes.
+            {ended
+              ? "La app sigue funcionando con normalidad y tus socios no notan nada. Para seguir usándola, elige un plan:"
+              : "¿Te está gustando Kinflow? Si tienes alguna duda, escríbeme y lo vemos. Para seguir usando la app, elige un plan:"} Starter {PLANS.starter.priceMonthly} €, Pro {PLANS.pro.priceMonthly} € o Business {PLANS.business.priceMonthly} € al mes.
           </p>
           <div className="flex flex-wrap gap-2">
-            <SupportContact compact boxName={currentTenant?.name} message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`}. Mi prueba de Kinflow está por terminar y quiero elegir un plan.`} />
+            <SupportContact compact boxName={currentTenant?.name} message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`}. Mi prueba de Kinflow ${ended ? "terminó" : "está por terminar"} y quiero elegir un plan.`} />
             <Button asChild size="sm" variant="ghost">
               <Link to="/configuracion" hash="plan">Ver planes</Link>
             </Button>

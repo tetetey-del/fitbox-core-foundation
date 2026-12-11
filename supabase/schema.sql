@@ -289,7 +289,8 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 -- tenant_plans(tenant_id, plan starter|pro|business, status trial|active|blocked, trial_ends_at, notes):
 --   cada box nuevo arranca con 14 días de Pro (trigger tenants_plan_default). Solo lectura para el box (RLS).
 -- platform_admins(email): quién ve el panel /plataforma (kf_platform_boxes, kf_platform_set_plan).
--- kf_plan_blocked(t): bloqueado a mano o prueba vencida → kf_book_session no deja reservar.
+-- kf_plan_blocked(t): solo bloqueado a mano (status 'blocked') → kf_book_session no deja reservar.
+-- Que termine la prueba no bloquea (cambio 2026-12-11): la plataforma pausa a mano.
 -- records_plan_limits: Starter máx. 50 socios, 1 coach y 1 admin; Pro máx. 150 socios (fuera de la prueba) (KF_LIMIT_*).
 -- kf_get_invitation devuelve status 'full' si el box llegó al límite de su plan.
 
