@@ -28,7 +28,7 @@ export function TrialBanner() {
           </div>
           <p className="text-sm text-muted-foreground">
             {ended
-              ? "La app sigue funcionando con normalidad y tus socios no notan nada. Para seguir usándola, elige un plan:"
+              ? "Elige un plan para que tu app no se pause. Si se pausa, ni tú ni tus socios podréis entrar hasta activarla. Escríbeme y la dejo activa en el momento:"
               : "¿Te está gustando Kinflow? Si tienes alguna duda, escríbeme y lo vemos. Para seguir usando la app, elige un plan:"} Starter {PLANS.starter.priceMonthly} €, Pro {PLANS.pro.priceMonthly} € o Business {PLANS.business.priceMonthly} € al mes.
           </p>
           <div className="flex flex-wrap gap-2">
