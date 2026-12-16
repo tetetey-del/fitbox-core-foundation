@@ -9,7 +9,7 @@ import { ImpersonationBanner } from "./ImpersonationBanner";
 import { CompleteProfileBanner } from "./CompleteProfileBanner";
 import { OfferBanner } from "./OfferBanner";
 import { PushPrompt } from "@/components/member/PushControls";
-import { registerServiceWorker } from "@/lib/cloud/push";
+import { registerServiceWorker, syncPush } from "@/lib/cloud/push";
 import { Button } from "@/components/ui/button";
 import { scanExpiringMembershipsForTenant } from "@/lib/services/notifications.service";
 import { syncCycleWods } from "@/lib/services/wodCycle.service";
@@ -34,6 +34,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session?.cloud) registerServiceWorker();
   }, [session?.cloud]);
+
+  // Avisos al móvil: cada vez que se abre (o se vuelve a) la app, re-guarda la suscripción en el
+  // servidor por si la perdió. No pide permiso ni muestra nada.
+  useEffect(() => {
+    if (!session?.cloud || !session.userId || isImpersonating) return;
+    void syncPush();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncPush();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [session?.cloud, session?.userId, session?.tenantId, isImpersonating]);
 
   // Recordatorios de cuota: en la demo los genera la app; en los boxes reales, el servidor.
   useEffect(() => {
