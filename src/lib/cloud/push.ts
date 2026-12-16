@@ -61,19 +61,48 @@ export async function enablePush(): Promise<PushState> {
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key as string) }));
-  const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-  const { data: who } = await sb().auth.getUser();
-  if (!who.user) throw new Error("Sin sesión");
-  const { error: e2 } = await sb().from("push_subscriptions").upsert({
-    endpoint: json.endpoint,
-    user_id: who.user.id,
-    tenant_id: ctx.tenantId,
-    app_user_id: ctx.appUserId,
-    p256dh: json.keys.p256dh,
-    auth: json.keys.auth,
-  });
-  if (e2) throw new Error("No se pudo guardar");
+  await saveSubscription(ctx.tenantId, sub);
   return "on";
+}
+
+/** Guarda en el servidor la suscripción de este móvil para la persona con la sesión abierta. */
+async function saveSubscription(tenantId: string, sub: PushSubscription): Promise<void> {
+  const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error("Suscripción incompleta");
+  const { error } = await sb().rpc("kf_save_push", {
+    t: tenantId,
+    p_endpoint: json.endpoint,
+    p_p256dh: json.keys.p256dh,
+    p_auth: json.keys.auth,
+  });
+  if (error) throw new Error("No se pudo guardar");
+}
+
+/**
+ * Al abrir la app: si este móvil ya tiene los avisos permitidos, vuelve a guardar su suscripción
+ * en el servidor. Así se arregla solo si el servidor la perdió (el móvil la renovó, se usó con otra
+ * cuenta, etc.) y la persona no tiene que hacer nada. Si el permiso está dado pero el móvil perdió
+ * la suscripción, intenta crearla de nuevo. Nunca muestra nada ni pide permiso.
+ */
+export async function syncPush(): Promise<void> {
+  try {
+    const ctx = getCloudContext();
+    if (!ctx || typeof window === "undefined") return;
+    if (isIOS() && !isStandalone()) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+    const reg = await registration();
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data: key } = await sb().rpc("kf_vapid_public_key");
+      if (!key) return;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key as string) });
+    }
+    await saveSubscription(ctx.tenantId, sub);
+  } catch {
+    /* sin conexión o el móvil no deja: se reintenta la próxima vez que abra la app */
+  }
 }
 
 export async function disablePush(): Promise<void> {

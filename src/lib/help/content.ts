@@ -435,7 +435,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             "**Un socio no puede reservar.** Mira su ficha: puede estar **Pendiente de pago**, con la cuota **vencida**, sin créditos, con un plan que **empieza más adelante** o con el **máximo de reservas por semana** ya usado. También puede ser que la clase todavía no esté abierta (según **Cuándo pueden reservar**).",
             "**Un socio quiere cancelar y la app no lo deja.** Si elegiste que con poca antelación **ya no pueden cancelar**, te tiene que avisar a ti: quítalo desde la clase en **Reservas** y el lugar pasa solo a la lista de espera.",
             "**No veo un botón para guardar en una ventana.** Los botones están siempre abajo de la ventana. Si la ventana del navegador es más grande que la pantalla, haz doble clic en la barra de arriba del navegador para que se ajuste.",
-            "**Un socio no recibe las notificaciones.** En el iPhone solo llegan si instaló la app en la pantalla de inicio y la abre desde ese ícono. Además tiene que tocar **Activar avisos** (en Mi cuenta).",
+            "**Un socio no recibe las notificaciones.** En el iPhone solo llegan si instaló la app en la pantalla de inicio y la abre desde ese ícono. Además tiene que tocar **Activar avisos** (en Mi cuenta). Si ya los tenía activados y dejaron de llegar, basta con que abra la app una vez desde ese ícono: los avisos se vuelven a conectar solos.",
             "**Cambié el logo y en el móvil se ve el viejo.** Borra el ícono de la pantalla de inicio y vuelve a añadirlo.",
             "**Me equivoqué al generar el horario.** En **Clases → Sesiones próximas** puedes cancelar las clases que sobran. Si es un festivo, mejor usa **Días cerrados**.",
             "**Un socio se olvidó la contraseña.** En la pantalla de entrar, que toque **¿Olvidaste tu contraseña?** y le llega un email para cambiarla.",
@@ -624,7 +624,7 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
           items: [
             "**No puedo reservar.** Puede que tu cuota esté vencida o pendiente de pago, que no te queden clases, que ya hayas usado tus clases de esta semana o que esa semana todavía no esté abierta. Te lo dice la app al intentar reservar.",
             "**Me apuntaron solo/a desde la lista de espera y no puedo ir.** Cancela desde Reservas. Si te dieron el lugar cuando ya faltaba poco para la clase, no se te descuenta.",
-            "**No me llegan los avisos.** Entra desde el ícono de la pantalla de inicio y toca **Activar avisos** en Mi cuenta.",
+            "**No me llegan los avisos.** Entra desde el ícono de la pantalla de inicio y toca **Activar avisos** en Mi cuenta. Si ya pone «Activadas», con abrir la app desde ese ícono se vuelven a conectar solos.",
             "**Olvidé mi contraseña.** En la pantalla de entrar, toca **¿Olvidaste tu contraseña?** y te llega un email.",
             `**Otra duda.** Habla con tu ${place}: ellos manejan tu plan y tus clases.`,
           ],
