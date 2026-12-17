@@ -175,3 +175,39 @@ export async function listPlatformAlerts(): Promise<PlatformAlert[]> {
 export async function markPlatformAlertsRead(): Promise<void> {
   await sb().from("platform_alerts").update({ read_at: new Date().toISOString() }).is("read_at", null);
 }
+
+/** Datos para que los boxes le paguen a la plataforma (transferencia / Bizum). */
+export interface PaymentInfo {
+  holder: string | null;
+  iban: string | null;
+  bizum: string | null;
+  note: string | null;
+}
+
+export function hasPaymentInfo(p: PaymentInfo | null | undefined): p is PaymentInfo {
+  return !!p && !!(p.iban || p.bizum || p.note);
+}
+
+/** La plataforma lee sus datos de pago. */
+export async function getPlatformPaymentInfo(): Promise<PaymentInfo> {
+  const { data } = await sb().from("platform_settings").select("pay_holder,pay_iban,pay_bizum,pay_note").eq("id", 1).maybeSingle();
+  return { holder: data?.pay_holder ?? null, iban: data?.pay_iban ?? null, bizum: data?.pay_bizum ?? null, note: data?.pay_note ?? null };
+}
+
+/** La plataforma guarda sus datos de pago. */
+export async function savePlatformPaymentInfo(p: PaymentInfo): Promise<void> {
+  const { error } = await sb().rpc("kf_platform_set_payment_info", {
+    p_holder: p.holder,
+    p_iban: p.iban,
+    p_bizum: p.bizum,
+    p_note: p.note,
+  });
+  if (error) throw new Error("No se pudieron guardar los datos de pago.");
+}
+
+/** La dueña de un box lee los datos para pagarle a Kinflow. */
+export async function getPaymentInfoForBox(tenantId: string): Promise<PaymentInfo | null> {
+  const { data, error } = await sb().rpc("kf_payment_info", { t: tenantId });
+  if (error || !data) return null;
+  return data as PaymentInfo;
+}
