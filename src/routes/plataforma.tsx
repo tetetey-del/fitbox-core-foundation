@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Bell, RefreshCw, Shield } from "lucide-react";
+import { ArrowLeft, Bell, RefreshCw, Shield, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,15 +9,26 @@ import {
   isPlatformAdmin,
   listPlatformAlerts,
   listPlatformBoxes,
+  deletePayment,
   markPlatformAlertsRead,
-  monthlyCharge,
+  periodCharge,
+  recordPayment,
+  setBoxBilling,
   setBoxPlan,
   type PlatformAlert,
   type PlatformBox,
 } from "@/lib/cloud/platform";
 import { PLANS } from "@/lib/plans";
 import { formatDate, toDateKey } from "@/lib/date";
-import type { PlanId, SubscriptionStatus } from "@/types";
+import type { BillingPeriod, PlanId, SubscriptionStatus } from "@/types";
+
+const PERIOD_LABEL: Record<BillingPeriod, string> = { monthly: "Mensual", annual: "Anual" };
+
+/** Días que faltan para una fecha YYYY-MM-DD (negativo si ya pasó). */
+function daysUntil(dateKey: string): number {
+  const today = toDateKey(new Date());
+  return Math.round((new Date(`${dateKey}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000);
+}
 
 export const Route = createFileRoute("/plataforma")({
   head: () => ({ meta: [{ title: "Plataforma — Kinflow" }, { name: "robots", content: "noindex" }] }),
@@ -68,9 +79,17 @@ function PlatformPage() {
     );
   }
 
-  const monthly = boxes
-    .filter((b) => b.status === "active" && b.plan)
-    .reduce((sum, b) => sum + monthlyCharge(PLANS[b.plan!].priceMonthly, b.priceOverride, b.discountPct), 0);
+  // Lo que ingresa por mes: un pago anual cuenta como lo que vale por mes (anual / 12).
+  const monthly =
+    Math.round(
+      boxes
+        .filter((b) => b.status === "active" && b.plan)
+        .reduce((sum, b) => {
+          const period = b.billingPeriod ?? "monthly";
+          const c = periodCharge(PLANS[b.plan!].priceMonthly, b.priceOverride, b.discountPct, period);
+          return sum + (period === "annual" ? c / 12 : c);
+        }, 0) * 100,
+    ) / 100;
   const counts = {
     total: boxes.length,
     trial: boxes.filter((b) => b.status === "trial" && !b.blocked).length,
@@ -103,6 +122,7 @@ function PlatformPage() {
           </p>
           <p className="mt-1 text-sm">
             Cobro mensual de los boxes activos: <span className="font-semibold">{monthly.toLocaleString("es-ES")} €</span>
+            <span className="text-muted-foreground"> (los anuales cuentan lo que valen por mes)</span>
           </p>
         </div>
         <AlertsPanel
@@ -138,6 +158,8 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
   const [discountNote, setDiscountNote] = useState(box.discountNote ?? "");
   const [addAmount, setAddAmount] = useState("14");
   const [addUnit, setAddUnit] = useState<"days" | "months">("days");
+  const [period, setPeriod] = useState<BillingPeriod>(box.billingPeriod ?? "monthly");
+  const [nextCharge, setNextCharge] = useState(box.nextChargeOn ?? "");
   const [saving, setSaving] = useState(false);
 
   const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
@@ -149,6 +171,7 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
     num(price) !== box.priceOverride ||
     num(discount) !== box.discountPct ||
     discountNote !== (box.discountNote ?? "");
+  const billingDirty = period !== (box.billingPeriod ?? "monthly") || nextCharge !== (box.nextChargeOn ?? "");
 
   const startedAt = box.trialStartedAt ?? box.createdAt;
   const endDate = trialEnd ? new Date(`${trialEnd}T23:59:00`) : null;
@@ -156,7 +179,9 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
   const daysLeft = endDate ? Math.ceil((endDate.getTime() - Date.now()) / 86_400_000) : null;
   const isNew = Date.now() - new Date(box.createdAt).getTime() < 7 * 86_400_000;
   const listPrice = PLANS[plan].priceMonthly;
-  const charge = monthlyCharge(listPrice, num(price), num(discount));
+  const listPeriodPrice = periodCharge(listPrice, null, null, period);
+  const charge = periodCharge(listPrice, num(price), num(discount), period);
+  const chargeDays = box.status === "active" && box.nextChargeOn ? daysUntil(box.nextChargeOn) : null;
 
   const save = async () => {
     const p = num(price);
@@ -167,6 +192,12 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
     }
     setSaving(true);
     try {
+      if (billingDirty) await setBoxBilling(box.id, period, nextCharge || null);
+      if (!dirty) {
+        toast.success(`${box.name}: guardado`);
+        onSaved();
+        return;
+      }
       await setBoxPlan({
         tenantId: box.id,
         plan,
@@ -220,6 +251,16 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
           )}
           {!box.blocked && box.status === "trial" && box.trialEndsAt && new Date(box.trialEndsAt).getTime() < Date.now() && (
             <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">PRUEBA VENCIDA · sigue funcionando</span>
+          )}
+          {chargeDays !== null && chargeDays < 0 && (
+            <span className="rounded border border-destructive/30 bg-destructive/20 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
+              COBRO ATRASADO · desde el {formatDate(box.nextChargeOn!)}
+            </span>
+          )}
+          {chargeDays !== null && chargeDays >= 0 && chargeDays <= 5 && (
+            <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+              TOCA COBRAR {chargeDays === 0 ? "HOY" : chargeDays === 1 ? "MAÑANA" : `EN ${chargeDays} DÍAS`}
+            </span>
           )}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -296,10 +337,13 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
       {/* Lo que paga */}
       <div className="space-y-2 rounded-md border border-border p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="text-sm font-medium">Lo que paga por mes</div>
+          <div className="text-sm font-medium">Lo que paga {period === "annual" ? "por año" : "por mes"}</div>
           <div className="text-sm">
             <span className="font-semibold">{charge === 0 ? "Gratis" : `${charge.toLocaleString("es-ES")} €`}</span>
-            {charge !== listPrice && <span className="ml-2 text-xs text-muted-foreground line-through">{listPrice} €</span>}
+            {charge !== listPeriodPrice && <span className="ml-2 text-xs text-muted-foreground line-through">{listPeriodPrice} €</span>}
+            {period === "annual" && charge > 0 && (
+              <span className="ml-2 text-xs text-muted-foreground">({(Math.round((charge / 12) * 100) / 100).toLocaleString("es-ES")} €/mes)</span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -323,11 +367,24 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
             </Button>
           ))}
         </div>
-        <p className="text-[11px] text-muted-foreground">Solo lo ves tú: el box ve el precio de lista de su plan.</p>
+        <p className="text-[11px] text-muted-foreground">
+          Solo lo ves tú: el box ve el precio de lista de su plan. El precio propio es por mes; en el anual se calcula 12 meses
+          con un 20 % de descuento.
+        </p>
       </div>
 
+      <BillingBlock
+        box={box}
+        period={period}
+        setPeriod={setPeriod}
+        nextCharge={nextCharge}
+        setNextCharge={setNextCharge}
+        suggestedAmount={charge}
+        onSaved={onSaved}
+      />
+
       <div className="flex justify-end">
-        <Button size="sm" onClick={save} disabled={!dirty || saving}>
+        <Button size="sm" onClick={save} disabled={(!dirty && !billingDirty) || saving}>
           {saving ? "Guardando…" : "Guardar"}
         </Button>
       </div>
@@ -335,7 +392,138 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
   );
 }
 
-/** Avisos de la plataforma: cada box nuevo que se registra. */
+/** Cobro: mensual o anual, próximo cobro, registrar un pago y los últimos pagos. */
+function BillingBlock({
+  box,
+  period,
+  setPeriod,
+  nextCharge,
+  setNextCharge,
+  suggestedAmount,
+  onSaved,
+}: {
+  box: PlatformBox;
+  period: BillingPeriod;
+  setPeriod: (p: BillingPeriod) => void;
+  nextCharge: string;
+  setNextCharge: (d: string) => void;
+  suggestedAmount: number;
+  onSaved: () => void;
+}) {
+  const [paidOn, setPaidOn] = useState(toDateKey(new Date()));
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const register = async () => {
+    const a = amount.trim() === "" ? suggestedAmount : Number(amount.replace(",", "."));
+    if (!paidOn || Number.isNaN(a) || a < 0) {
+      toast.error("Revisa la fecha y el importe");
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await recordPayment({ tenantId: box.id, paidOn, period, amount: a, note: note.trim() || null });
+      toast.success(`${box.name}: pago registrado${next ? ` · próximo cobro el ${formatDate(next)}` : ""}`);
+      setAmount("");
+      setNote("");
+      onSaved();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo registrar");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (confirmDelete !== id) {
+      setConfirmDelete(id);
+      return;
+    }
+    try {
+      await deletePayment(id);
+      toast.success("Pago borrado. Si hace falta, corrige a mano la fecha del próximo cobro.");
+      setConfirmDelete(null);
+      onSaved();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo borrar");
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-md border border-border p-3">
+      <div className="text-sm font-medium">Cobro</div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Paga</div>
+          <Select value={period} onValueChange={(v) => setPeriod(v as BillingPeriod)}>
+            <SelectTrigger className="h-9 w-[130px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(Object.keys(PERIOD_LABEL) as BillingPeriod[]).map((p) => (
+                <SelectItem key={p} value={p}>{PERIOD_LABEL[p]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Próximo cobro</div>
+          <Input type="date" className="h-9 w-[160px]" value={nextCharge} onChange={(e) => setNextCharge(e.target.value)} />
+        </div>
+        <p className="pb-2 text-xs text-muted-foreground">
+          {box.nextChargeOn ? `Le toca el ${formatDate(box.nextChargeOn)}.` : "Todavía sin pagos registrados."} Se corre sola al registrar un pago.
+        </p>
+      </div>
+
+      <div className="space-y-2 rounded-md bg-muted/40 p-3">
+        <div className="text-xs font-medium">Registrar pago</div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div>
+            <div className="mb-1 text-xs text-muted-foreground">Fecha en que pagó</div>
+            <Input type="date" className="h-9 w-[160px]" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+          </div>
+          <div>
+            <div className="mb-1 text-xs text-muted-foreground">Importe (€)</div>
+            <Input type="number" min={0} step="0.01" className="h-9 w-[110px]" value={amount} placeholder={String(suggestedAmount)} onChange={(e) => setAmount(e.target.value)} />
+          </div>
+          <div className="min-w-[140px] flex-1">
+            <div className="mb-1 text-xs text-muted-foreground">Nota</div>
+            <Input className="h-9" value={note} placeholder="Ej. Bizum, transferencia" onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <Button size="sm" className="h-9" onClick={register} disabled={busy}>
+            {busy ? "Guardando…" : `Registrar pago ${period === "annual" ? "anual" : "mensual"}`}
+          </Button>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Al registrarlo, el box pasa a "Activo" y el próximo cobro se corre {period === "annual" ? "un año" : "un mes"}.
+        </p>
+      </div>
+
+      {box.payments.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Últimos pagos</div>
+          <ul className="divide-y divide-border text-sm">
+            {box.payments.map((pm) => (
+              <li key={pm.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                <span>
+                  {formatDate(pm.paidOn)} · {pm.amount !== null ? `${Number(pm.amount).toLocaleString("es-ES")} €` : "—"} ·{" "}
+                  {PERIOD_LABEL[pm.period]}
+                  {pm.coversUntil && <span className="text-muted-foreground"> · hasta el {formatDate(pm.coversUntil)}</span>}
+                  {pm.note && <span className="text-muted-foreground"> · {pm.note}</span>}
+                </span>
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => remove(pm.id)}>
+                  {confirmDelete === pm.id ? "¿Borrar? Toca otra vez" : <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Avisos de la plataforma: cada box nuevo que se registra y los cobros que tocan. */
 function AlertsPanel({ alerts, onRead }: { alerts: PlatformAlert[]; onRead: () => void }) {
   const unread = alerts.filter((a) => !a.read_at).length;
   return (
@@ -354,7 +542,7 @@ function AlertsPanel({ alerts, onRead }: { alerts: PlatformAlert[]; onRead: () =
         )}
       </div>
       {alerts.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Cuando alguien cree su box para probar Kinflow, aparece acá.</p>
+        <p className="text-xs text-muted-foreground">Cuando alguien cree su box para probar Kinflow, o le toque pagar a un box, aparece acá.</p>
       ) : (
         <ul className="divide-y divide-border">
           {alerts.slice(0, 10).map((a) => (

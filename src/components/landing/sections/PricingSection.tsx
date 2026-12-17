@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "../animations";
 import { useT, type LandingCopy } from "../i18n";
+import { PLANS as KF_PLANS, annualPrice } from "@/lib/plans";
 
 type PlanName = keyof LandingCopy["pricing"]["plans"];
 
@@ -15,16 +16,16 @@ interface Plan {
 const PLANS: Plan[] = [
   {
     name: "Starter",
-    monthly: 29,
+    monthly: KF_PLANS.starter.priceMonthly,
   },
   {
     name: "Pro",
-    monthly: 59,
+    monthly: KF_PLANS.pro.priceMonthly,
     featured: true,
   },
   {
     name: "Business",
-    monthly: 99,
+    monthly: KF_PLANS.business.priceMonthly,
   },
 ];
 
@@ -42,7 +43,7 @@ export function PricingSection({ onCreate }: { onCreate: () => void }) {
     const f = featured.getBoundingClientRect();
     row.scrollLeft += f.left - r.left - (r.width - f.width) / 2;
   }, []);
-  const price = (m: number) => (annual ? Math.round(m * 12 * 0.8) : m);
+  const price = (m: number) => (annual ? annualPrice(m) : m);
   return (
     <section id="pricing" className="relative mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-24 overflow-hidden">
       <div
@@ -138,7 +139,7 @@ function PlanBody({
       </div>
       {annual && (
         <div className="text-[11px] mt-1 text-[#14B8A6]">
-          {t.equals(Math.round(plan.monthly * 0.8))}
+          {t.equals(Math.round(annualPrice(plan.monthly) / 12))}
         </div>
       )}
       <ul className="mt-3 sm:mt-6 space-y-1.5 sm:space-y-2.5 flex-1">

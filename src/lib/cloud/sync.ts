@@ -248,13 +248,19 @@ async function pullTenantRow(tenantId: string): Promise<void> {
   // Plan del box (Starter / Pro / Business), de solo lectura.
   const { data: planRow } = await sb()
     .from("tenant_plans")
-    .select("plan,status,trial_ends_at")
+    .select("plan,status,trial_ends_at,billing_period,next_charge_on")
     .eq("tenant_id", tenantId)
     .maybeSingle();
   const { subscription: _old, ...data } = tenantRow.data as Row & { subscription?: unknown };
   const tenant: Row = { ...data, id: tenantRow.id as string };
   if (planRow) {
-    tenant.subscription = { plan: planRow.plan, status: planRow.status, trialEndsAt: planRow.trial_ends_at };
+    tenant.subscription = {
+      plan: planRow.plan,
+      status: planRow.status,
+      trialEndsAt: planRow.trial_ends_at,
+      billingPeriod: planRow.billing_period === "annual" ? "annual" : "monthly",
+      nextChargeOn: planRow.next_charge_on ?? null,
+    };
   }
   let list: Row[] = [];
   try {

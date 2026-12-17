@@ -3,7 +3,7 @@
  * El plan de cada box lo decide la plataforma (tabla tenant_plans en Supabase);
  * el dueño solo lo ve. Los límites también los controla la base de datos.
  */
-import type { PlanId, Tenant, TenantModules, TenantSubscription } from "@/types";
+import type { BillingPeriod, PlanId, Tenant, TenantModules, TenantSubscription } from "@/types";
 import { usersRepo } from "@/lib/storage/repositories/users.repo";
 
 /** Lo que se puede activar o no según el plan. */
@@ -87,6 +87,19 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     highlights: ["Todo lo del plan Pro", "Socios ilimitados", "Sedes sin límite en un solo panel", "Soporte prioritario", "Puesta en marcha acompañada"],
   },
 };
+
+/** Descuento del pago anual (12 meses pagando por adelantado). */
+export const ANNUAL_DISCOUNT = 0.2;
+
+/** Precio de un año pagado de una vez (con el descuento anual, redondeado al euro). */
+export function annualPrice(priceMonthly: number): number {
+  return Math.round(priceMonthly * 12 * (1 - ANNUAL_DISCOUNT));
+}
+
+/** Precio de lista de un plan para un período de pago. */
+export function periodPrice(plan: PlanInfo, period: BillingPeriod = "monthly"): number {
+  return period === "annual" ? annualPrice(plan.priceMonthly) : plan.priceMonthly;
+}
 
 export const PLAN_FEATURE_LABEL: Record<PlanFeature, string> = {
   prs: "Marcas y ranking",

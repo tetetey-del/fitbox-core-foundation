@@ -1,6 +1,7 @@
 // Kinflow: envía emails con Resend. La llama la base de datos (pg_net) con el secreto compartido.
 // Tipos: new_box (aviso a la plataforma), welcome (bienvenida al dueño de un box nuevo),
-// invitation (invitación), trial_ending (prueba por terminar), fee (recordatorio de cuota a la socia).
+// invitation (invitación), trial_ending (prueba por terminar), fee (recordatorio de cuota a la socia),
+// charge_due (le toca pagar Kinflow: aviso a la dueña y a la plataforma).
 // Cada lugar elige cómo llamarse (gimnasio, box, centro, estudio): los textos usan esa palabra.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -81,7 +82,11 @@ async function ownerEmails(tenantId: string): Promise<string[]> {
   return out;
 }
 
-const PLANS_HTML = `<ul><li><b>Starter</b> · 29 €/mes · hasta 50 socios, 1 coach, reservas o turnos fijos</li><li><b>Pro</b> · 59 €/mes · hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas y tienda</li><li><b>Business</b> · 99 €/mes · socios y sedes sin límite, puesta en marcha acompañada</li></ul>`;
+// Anual = 12 meses con 20 % de descuento (igual que src/lib/plans.ts y kf_plan_price).
+const PLANS_HTML = `<ul><li><b>Starter</b> · 29 €/mes o 278 €/año · hasta 50 socios, 1 coach, reservas o turnos fijos</li><li><b>Pro</b> · 59 €/mes o 566 €/año · hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas y tienda</li><li><b>Business</b> · 99 €/mes o 950 €/año · socios y sedes sin límite, puesta en marcha acompañada</li></ul>
+<p style="font-size:13px;color:#5b6b73">Pagando el año entero tienes un 20 % de descuento.</p>`;
+const PLAN_NAME: Record<string, string> = { starter: "Starter", pro: "Pro", business: "Business" };
+const euros = (n: number) => `${Number(n).toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Método no permitido", { status: 405 });
@@ -182,6 +187,50 @@ ${PLANS_HTML}
         cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
       });
       return Response.json(await send(to, `Tu prueba de Kinflow termina en ${days} día${days === 1 ? "" : "s"}`, html));
+    }
+
+    if (body.kind === "charge_due") {
+      const { data: p } = await admin
+        .from("tenant_plans")
+        .select("tenant_id,plan,billing_period,next_charge_on")
+        .eq("tenant_id", body.id)
+        .maybeSingle();
+      if (!p?.next_charge_on) return Response.json({ ok: false, info: "sin próximo cobro" });
+      const { data: t } = await admin.from("tenants").select("data").eq("id", p.tenant_id).maybeSingle();
+      const td = (t?.data ?? {}) as TenantData;
+      const { data: amount } = await admin.rpc("kf_plan_charge", { t: p.tenant_id });
+      const plan = PLAN_NAME[p.plan as string] ?? "Pro";
+      const annual = p.billing_period === "annual";
+      const when = new Date(`${p.next_charge_on}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+      const amountTxt = amount != null ? euros(Number(amount)) : "";
+      const results: Record<string, unknown> = {};
+
+      const owners = await ownerEmails(p.tenant_id);
+      if (owners.length) {
+        const html = layout({
+          color: td.brandColor,
+          logo: td.appIcon?.["192"],
+          boxName: td.name,
+          title: annual ? "Tu plan anual de Kinflow se renueva pronto" : "Tu plan de Kinflow se renueva pronto",
+          body: `<p>¡Hola! Te recuerdo que el <b>${esc(when)}</b> se renueva el plan <b>${esc(plan)}</b> ${annual ? "anual" : "mensual"} de ${esc(td.name ?? "tu gimnasio")}${amountTxt ? `: <b>${esc(amountTxt)}</b>` : ""}.</p>
+<p>Puedes hacer la transferencia o el Bizum como siempre. Si tienes alguna duda o quieres cambiar de plan, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
+<p>¡Gracias por confiar en Kinflow!</p>`,
+          cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
+        });
+        results.owner = await send(owners, `Tu plan de Kinflow se renueva el ${when}`, html);
+      }
+
+      const platform = await platformEmails();
+      if (platform.length) {
+        const html = layout({
+          title: `Toca cobrar: ${td.name ?? "un box"}`,
+          body: `<p><b>${esc(td.name ?? "")}</b> · ${esc(plan)} ${annual ? "anual" : "mensual"}${amountTxt ? ` · <b>${esc(amountTxt)}</b>` : ""}</p>
+<p>Le toca el <b>${esc(when)}</b>. A la dueña ya le llegó el recordatorio. Cuando te pague, regístralo en la plataforma con <b>Registrar pago</b>.</p>`,
+          cta: { label: "Abrir la plataforma", url: `${APP}/plataforma` },
+        });
+        results.platform = await send(platform, `Toca cobrar: ${td.name ?? "un box"} · ${when}`, html);
+      }
+      return Response.json({ ok: true, ...results });
     }
 
     if (body.kind === "fee") {

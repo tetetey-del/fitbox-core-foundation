@@ -414,6 +414,8 @@ export function helpContent(t: PlaceTerms): Record<HelpAudience, HelpSection[]> 
             "**Starter** (29 €/mes): hasta 50 socios y 1 coach, con reservas o turnos fijos.",
             "**Pro** (59 €/mes): hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas, tienda y salud.",
             "**Business** (99 €/mes): todo lo del Pro, socios y sedes sin límite, y puesta en marcha acompañada.",
+            "Puedes pagar **por mes o por año**. Pagando el año entero tienes un **20 % de descuento**: Starter 278 €, Pro 566 € y Business 950 € al año.",
+            "Unos días antes de cada renovación te llega un **mail** y un **aviso arriba en la app** para que hagas la transferencia o el Bizum. En **Configuración → Tu plan** ves si pagas por mes o por año y cuándo se renueva.",
             "Durante la prueba puedes sumar todos los socios que quieras. Si pasas de 150, te avisamos que al terminarla te corresponde el Business.",
             "Cuando termina la prueba, **elige un plan para que tu app no se pause**. Te avisamos por mail unos días antes y con un aviso arriba en la app.",
           ],

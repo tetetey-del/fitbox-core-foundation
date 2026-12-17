@@ -1,6 +1,6 @@
 import { Check, Crown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { PLANS, PLAN_FEATURE_LABEL, countActive, overPlanInTrial, planOf, subscriptionOf, trialDaysLeft } from "@/lib/plans";
+import { PLANS, PLAN_FEATURE_LABEL, annualPrice, countActive, overPlanInTrial, periodPrice, planOf, subscriptionOf, trialDaysLeft } from "@/lib/plans";
 import { formatDate } from "@/lib/date";
 import { listLocations } from "@/lib/services/locations.service";
 import { SupportContact } from "./SupportContact";
@@ -25,7 +25,8 @@ export function PlanSection() {
         : "La prueba gratis terminó"
       : sub.status === "blocked"
         ? "Bloqueado"
-        : "Activo";
+        : `Activo · pago ${sub.billingPeriod === "annual" ? "anual" : "mensual"}${sub.nextChargeOn ? ` · se renueva el ${formatDate(sub.nextChargeOn)}` : ""}`;
+  const annual = sub.billingPeriod === "annual" && sub.status === "active";
 
   return (
     <>
@@ -39,7 +40,7 @@ export function PlanSection() {
             <p className="text-sm text-muted-foreground">{statusText}</p>
           </div>
           <div className="text-right text-sm">
-            <div className="font-semibold">{plan.priceMonthly} € / mes</div>
+            <div className="font-semibold">{periodPrice(plan, annual ? "annual" : "monthly")} € / {annual ? "año" : "mes"}</div>
           </div>
         </div>
 
@@ -78,7 +79,7 @@ export function PlanSection() {
               <div key={p.id} className={`rounded-md border p-3 ${p.id === plan.id ? "border-[var(--brand)]" : "border-border"}`}>
                 <div className="flex items-baseline justify-between">
                   <span className="font-semibold">{p.name}</span>
-                  <span className="text-xs text-muted-foreground">{p.priceMonthly} €/mes</span>
+                  <span className="text-xs text-muted-foreground">{p.priceMonthly} €/mes · {annualPrice(p.priceMonthly)} €/año</span>
                 </div>
                 <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                   {p.highlights.map((h) => <li key={h}>· {h}</li>)}
@@ -86,7 +87,10 @@ export function PlanSection() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">Para cambiar de plan, escríbeme y lo cambio en el momento.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Pagando el año entero tienes un 20 % de descuento. Para cambiar de plan o pasar al pago anual, escríbeme y lo
+            cambio en el momento.
+          </p>
         </details>
       </section>
 

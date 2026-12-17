@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { scanExpiringMembershipsForTenant } from "@/lib/services/notifications.service";
 import { syncCycleWods } from "@/lib/services/wodCycle.service";
 import { notifyDataChanged } from "@/lib/data-bus";
-import { BlockedScreen, PlanLimitBanner, TrialBanner, usePlanBlocked } from "@/components/plan/PlanGate";
+import { BlockedScreen, PlanLimitBanner, RenewalBanner, TrialBanner, usePlanBlocked } from "@/components/plan/PlanGate";
 import { currentTerms } from "@/lib/placeTerms";
 import { consumeLogoutTarget, logoutDestination } from "@/lib/demoReturn";
 
@@ -97,6 +97,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Header />
           <main className="flex-1 p-4 sm:p-6 md:p-8 pb-24 md:pb-8">
             <TrialBanner />
+            <RenewalBanner />
             <PlanLimitBanner />
             <OfferBanner />
             <PushPrompt />

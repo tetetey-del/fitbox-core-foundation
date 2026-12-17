@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { PLANS, isBlocked, overPlanInTrial, subscriptionOf, trialDaysLeft, trialExpired } from "@/lib/plans";
+import { formatDate, toDateKey } from "@/lib/date";
 import { SupportContact } from "./SupportContact";
 import { currentTerms } from "@/lib/placeTerms";
 
@@ -29,7 +30,7 @@ export function TrialBanner() {
           <p className="text-sm text-muted-foreground">
             {ended
               ? "Elige un plan para que tu app no se pause. Si se pausa, ni tú ni tus socios podréis entrar hasta activarla. Escríbeme y la dejo activa en el momento:"
-              : "¿Te está gustando Kinflow? Si tienes alguna duda, escríbeme y lo vemos. Para seguir usando la app, elige un plan:"} Starter {PLANS.starter.priceMonthly} €, Pro {PLANS.pro.priceMonthly} € o Business {PLANS.business.priceMonthly} € al mes.
+              : "¿Te está gustando Kinflow? Si tienes alguna duda, escríbeme y lo vemos. Para seguir usando la app, elige un plan:"} Starter {PLANS.starter.priceMonthly} €, Pro {PLANS.pro.priceMonthly} € o Business {PLANS.business.priceMonthly} € al mes, o un 20 % menos pagando el año entero.
           </p>
           <div className="flex flex-wrap gap-2">
             <SupportContact compact boxName={currentTenant?.name} message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`}. Mi prueba de Kinflow ${ended ? "terminó" : "está por terminar"} y quiero elegir un plan.`} />
@@ -37,6 +38,36 @@ export function TrialBanner() {
               <Link to="/configuracion" hash="plan">Ver planes</Link>
             </Button>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Recordatorio al dueño: su plan de Kinflow se renueva en 5 días o menos (pago manual). */
+export function RenewalBanner() {
+  const { currentTenant, currentUser } = useAuth();
+  if (currentUser?.role !== "admin") return null;
+  const sub = subscriptionOf(currentTenant);
+  if (sub.status !== "active" || !sub.nextChargeOn) return null;
+  const today = toDateKey(new Date());
+  const days = Math.round((new Date(`${sub.nextChargeOn}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000);
+  if (days < 0 || days > 5) return null;
+  const annual = sub.billingPeriod === "annual";
+  const plan = PLANS[sub.plan] ?? PLANS.pro;
+  return (
+    <div className="mb-6 rounded-lg border p-4" style={{ borderColor: "color-mix(in srgb, var(--brand) 45%, transparent)", backgroundColor: "color-mix(in srgb, var(--brand) 10%, transparent)" }}>
+      <div className="flex items-start gap-3">
+        <Clock className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} style={{ color: "var(--brand)" }} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="font-medium">
+            Tu plan {annual ? "anual " : ""}de Kinflow se renueva {days === 0 ? "hoy" : days === 1 ? "mañana" : `el ${formatDate(sub.nextChargeOn)}`}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Plan {plan.name} {annual ? "anual" : "mensual"}. Puedes hacer la transferencia o el Bizum como siempre. Si tienes
+            alguna duda, escríbeme.
+          </p>
+          <SupportContact compact boxName={currentTenant?.name} message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`}. Te escribo por la renovación de Kinflow.`} />
         </div>
       </div>
     </div>
