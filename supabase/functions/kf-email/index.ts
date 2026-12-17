@@ -226,7 +226,7 @@ ${await paymentHtml()}
           boxName: td.name,
           title: annual ? "Tu plan anual de Kinflow se renueva pronto" : "Tu plan de Kinflow se renueva pronto",
           body: `<p>¡Hola! Te recuerdo que el <b>${esc(when)}</b> se renueva el plan <b>${esc(plan)}</b> ${annual ? "anual" : "mensual"} de ${esc(td.name ?? "tu gimnasio")}${amountTxt ? `: <b>${esc(amountTxt)}</b>` : ""}.</p>
-${await paymentHtml()}
+${(await paymentHtml()) || "<p>Puedes hacer la transferencia o el Bizum como siempre.</p>"}
 <p>Si tienes alguna duda o quieres cambiar de plan, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
 <p>¡Gracias por confiar en Kinflow!</p>`,
           cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
