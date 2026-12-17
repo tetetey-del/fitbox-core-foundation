@@ -4,6 +4,7 @@ import { PLANS, PLAN_FEATURE_LABEL, annualPrice, countActive, overPlanInTrial, p
 import { formatDate } from "@/lib/date";
 import { listLocations } from "@/lib/services/locations.service";
 import { SupportContact } from "./SupportContact";
+import { PaymentInfoBox } from "./PaymentInfoBox";
 
 /** Configuración → Tu plan y ayuda. Solo el dueño. */
 export function PlanSection() {
@@ -43,6 +44,8 @@ export function PlanSection() {
             <div className="font-semibold">{periodPrice(plan, annual ? "annual" : "monthly")} € / {annual ? "año" : "mes"}</div>
           </div>
         </div>
+
+        <PaymentInfoBox />
 
         <div className="grid gap-2 sm:grid-cols-3">
           <Usage label="Socios" value={members} max={plan.maxMembers} />

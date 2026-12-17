@@ -85,6 +85,18 @@ async function ownerEmails(tenantId: string): Promise<string[]> {
 // Anual = 12 meses con 20 % de descuento (igual que src/lib/plans.ts y kf_plan_price).
 const PLANS_HTML = `<ul><li><b>Starter</b> · 29 €/mes o 278 €/año · hasta 50 socios, 1 coach, reservas o turnos fijos</li><li><b>Pro</b> · 59 €/mes o 566 €/año · hasta 150 socios, coaches ilimitados, hasta 2 sedes, marcas, retos, rutinas y tienda</li><li><b>Business</b> · 99 €/mes o 950 €/año · socios y sedes sin límite, puesta en marcha acompañada</li></ul>
 <p style="font-size:13px;color:#5b6b73">Pagando el año entero tienes un 20 % de descuento.</p>`;
+/** Datos para pagarle a Kinflow (los carga la plataforma en /plataforma). Vacío si no hay ninguno. */
+async function paymentHtml(): Promise<string> {
+  const { data } = await admin.from("platform_settings").select("pay_holder,pay_iban,pay_bizum,pay_note").eq("id", 1).maybeSingle();
+  if (!data) return "";
+  const rows: string[] = [];
+  if (data.pay_iban) rows.push(`<b>Transferencia</b>: ${esc(data.pay_iban)}${data.pay_holder ? ` · a nombre de ${esc(data.pay_holder)}` : ""}`);
+  if (data.pay_bizum) rows.push(`<b>Bizum</b>: ${esc(data.pay_bizum)}`);
+  if (data.pay_note) rows.push(esc(data.pay_note));
+  if (!rows.length) return "";
+  return `<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f1f5f4;font-size:14px"><div style="font-weight:600;margin-bottom:4px">Cómo pagar</div>${rows.map((r) => `<div>${r}</div>`).join("")}</div>`;
+}
+
 const PLAN_NAME: Record<string, string> = { starter: "Starter", pro: "Pro", business: "Business" };
 const euros = (n: number) => `${Number(n).toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
 
@@ -183,6 +195,7 @@ ${link ? `<p>El link de tu ${esc(tt.place)} para tus socios es <a href="${esc(li
 <p>¿Te está gustando Kinflow? Si tienes alguna duda o algo que quieras distinto, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a> y lo vemos.</p>
 <p>Para seguir usando la app, elige un plan:</p>
 ${PLANS_HTML}
+${await paymentHtml()}
 <p>Tus datos quedan guardados: no se pierde nada.</p>`,
         cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
       });
@@ -213,7 +226,8 @@ ${PLANS_HTML}
           boxName: td.name,
           title: annual ? "Tu plan anual de Kinflow se renueva pronto" : "Tu plan de Kinflow se renueva pronto",
           body: `<p>¡Hola! Te recuerdo que el <b>${esc(when)}</b> se renueva el plan <b>${esc(plan)}</b> ${annual ? "anual" : "mensual"} de ${esc(td.name ?? "tu gimnasio")}${amountTxt ? `: <b>${esc(amountTxt)}</b>` : ""}.</p>
-<p>Puedes hacer la transferencia o el Bizum como siempre. Si tienes alguna duda o quieres cambiar de plan, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
+${await paymentHtml()}
+<p>Si tienes alguna duda o quieres cambiar de plan, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
 <p>¡Gracias por confiar en Kinflow!</p>`,
           cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
         });

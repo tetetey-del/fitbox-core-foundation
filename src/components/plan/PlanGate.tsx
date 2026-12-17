@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PLANS, isBlocked, overPlanInTrial, subscriptionOf, trialDaysLeft, trialExpired } from "@/lib/plans";
 import { formatDate, toDateKey } from "@/lib/date";
 import { SupportContact } from "./SupportContact";
+import { PaymentInfoBox } from "./PaymentInfoBox";
 import { currentTerms } from "@/lib/placeTerms";
 
 /**
@@ -67,6 +68,7 @@ export function RenewalBanner() {
             Plan {plan.name} {annual ? "anual" : "mensual"}. Puedes hacer la transferencia o el Bizum como siempre. Si tienes
             alguna duda, escríbeme.
           </p>
+          <PaymentInfoBox />
           <SupportContact compact boxName={currentTenant?.name} message={`Hola, soy de ${currentTenant?.name ?? `mi ${currentTerms().place}`}. Te escribo por la renovación de Kinflow.`} />
         </div>
       </div>

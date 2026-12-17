@@ -10,6 +10,9 @@ import {
   listPlatformAlerts,
   listPlatformBoxes,
   deletePayment,
+  getPlatformPaymentInfo,
+  savePlatformPaymentInfo,
+  type PaymentInfo,
   markPlatformAlertsRead,
   periodCharge,
   recordPayment,
@@ -132,6 +135,7 @@ function PlatformPage() {
             setAlerts(await listPlatformAlerts());
           }}
         />
+        <PaymentInfoPanel />
         <div className="space-y-3">
           {boxes.map((b) => <BoxRow key={b.id} box={b} onSaved={load} />)}
         </div>
@@ -389,6 +393,75 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Datos para que los boxes te paguen: los ve la dueña en el mail y el aviso de renovación y en Tu plan. */
+function PaymentInfoPanel() {
+  const empty: PaymentInfo = { holder: null, iban: null, bizum: null, note: null };
+  const [saved, setSaved] = useState<PaymentInfo>(empty);
+  const [form, setForm] = useState<PaymentInfo>(empty);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void getPlatformPaymentInfo().then((p) => {
+      setSaved(p);
+      setForm(p);
+    });
+  }, []);
+
+  const field = (k: keyof PaymentInfo) => form[k] ?? "";
+  const set = (k: keyof PaymentInfo, v: string) => setForm((f) => ({ ...f, [k]: v || null }));
+  const dirty = (Object.keys(form) as Array<keyof PaymentInfo>).some((k) => (form[k] ?? "") !== (saved[k] ?? ""));
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await savePlatformPaymentInfo(form);
+      const fresh = await getPlatformPaymentInfo();
+      setSaved(fresh);
+      setForm(fresh);
+      toast.success("Datos de pago guardados");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo guardar");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+      <div>
+        <h2 className="text-sm font-semibold">Datos para que te paguen</h2>
+        <p className="text-xs text-muted-foreground">
+          Los ve solo la dueña de cada box: en el mail y el aviso de renovación, en el mail de fin de prueba y en
+          Configuración → Tu plan. Lo que dejes vacío no aparece.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Titular de la cuenta</div>
+          <Input className="h-9" value={field("holder")} onChange={(e) => set("holder", e.target.value)} />
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">IBAN</div>
+          <Input className="h-9 font-mono" value={field("iban")} placeholder="ES00 0000 0000 0000 0000 0000" onChange={(e) => set("iban", e.target.value)} />
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Bizum (número de móvil)</div>
+          <Input className="h-9" inputMode="tel" value={field("bizum")} onChange={(e) => set("bizum", e.target.value)} />
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-muted-foreground">Nota (opcional)</div>
+          <Input className="h-9" value={field("note")} placeholder="Ej. pon el nombre de tu gimnasio en el concepto" onChange={(e) => set("note", e.target.value)} />
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <Button size="sm" onClick={save} disabled={!dirty || busy}>
+          {busy ? "Guardando…" : "Guardar datos de pago"}
+        </Button>
+      </div>
+    </section>
   );
 }
 

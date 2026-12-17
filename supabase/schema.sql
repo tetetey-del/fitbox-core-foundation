@@ -347,3 +347,6 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 --   pg_cron kinflow-aviso-cobro (9:11 UTC) → kf_charge_notices(): 5 días antes del cobro, aviso en
 --   platform_alerts (kind 'charge_due') + mail kf-email 'charge_due' a la dueña y a la plataforma.
 --   platform_alerts.kind: solo 'new_box' dispara los mails de bienvenida.
+-- (2026-12-17, migración kinflow_datos_de_pago) platform_settings (una fila): titular, IBAN, Bizum y nota para
+--   que los boxes paguen. La carga la plataforma (kf_platform_set_payment_info); la dueña la lee con
+--   kf_payment_info(t); kf-email la incluye en los mails charge_due y trial_ending.
