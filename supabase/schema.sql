@@ -338,3 +338,12 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 -- ---------- Días cerrados / festivos (migración kinflow_closed_days, 04/12/2026) ----------
 -- Colección 'closed_days' ({date, reason}); los socios la leen. Cerrar un día cancela sus clases desde la app
 -- (avisa y devuelve créditos), "Generar sesiones" lo saltea y kf_book_session no deja reservar ese día.
+
+-- (2026-12-17, migración kinflow_cobros_y_pago_anual) Cobros de la plataforma:
+--   tenant_plans.billing_period ('monthly' | 'annual'), next_charge_on, charge_notice_for.
+--   tenant_payments: historial de pagos (solo la plataforma). kf_platform_record_payment registra un pago,
+--   pasa el box a 'active' y corre el próximo cobro un mes o un año. kf_platform_set_billing lo cambia a mano.
+--   kf_plan_price / kf_plan_charge: precio de lista (anual = 12 meses −20 %, igual que src/lib/plans.ts).
+--   pg_cron kinflow-aviso-cobro (9:11 UTC) → kf_charge_notices(): 5 días antes del cobro, aviso en
+--   platform_alerts (kind 'charge_due') + mail kf-email 'charge_due' a la dueña y a la plataforma.
+--   platform_alerts.kind: solo 'new_box' dispara los mails de bienvenida.

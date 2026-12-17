@@ -3,7 +3,8 @@
  * cambiarles el plan. Todo lo controla Supabase (kf_platform_*).
  */
 import { useEffect, useState } from "react";
-import type { PlanId, SubscriptionStatus } from "@/types";
+import type { BillingPeriod, PlanId, SubscriptionStatus } from "@/types";
+import { ANNUAL_DISCOUNT } from "@/lib/plans";
 import { sb } from "./client";
 
 export interface PlatformBox {
@@ -25,7 +26,23 @@ export interface PlatformBox {
   priceOverride: number | null;
   discountPct: number | null;
   discountNote: string | null;
+  /** Cómo paga: por mes o por año. */
+  billingPeriod: BillingPeriod;
+  /** Próximo cobro (YYYY-MM-DD). */
+  nextChargeOn: string | null;
+  /** Últimos pagos registrados (más nuevo primero). */
+  payments: PlatformPayment[];
   blocked: boolean;
+}
+
+export interface PlatformPayment {
+  id: string;
+  paidOn: string;
+  amount: number | null;
+  period: BillingPeriod;
+  plan: PlanId | null;
+  coversUntil: string | null;
+  note: string | null;
 }
 
 let cached: boolean | null = null;
@@ -84,6 +101,48 @@ export async function setBoxPlan(input: {
     p_discount_note: input.discountNote,
   });
   if (error) throw new Error("No se pudo guardar.");
+}
+
+/** Registra un pago: el box pasa a activo y el próximo cobro se corre un mes o un año. Devuelve la nueva fecha. */
+export async function recordPayment(input: {
+  tenantId: string;
+  paidOn: string;
+  period: BillingPeriod;
+  amount: number | null;
+  note: string | null;
+}): Promise<string | null> {
+  const { data, error } = await sb().rpc("kf_platform_record_payment", {
+    t: input.tenantId,
+    p_paid_on: input.paidOn,
+    p_period: input.period,
+    p_amount: input.amount,
+    p_note: input.note,
+  });
+  if (error) throw new Error("No se pudo registrar el pago.");
+  return (data as { nextChargeOn?: string } | null)?.nextChargeOn ?? null;
+}
+
+/** Cambia a mano cómo paga y la fecha del próximo cobro. */
+export async function setBoxBilling(tenantId: string, period: BillingPeriod, nextChargeOn: string | null): Promise<void> {
+  const { error } = await sb().rpc("kf_platform_set_billing", { t: tenantId, p_period: period, p_next_charge_on: nextChargeOn });
+  if (error) throw new Error("No se pudo guardar el cobro.");
+}
+
+/** Borra un pago cargado por error (la fecha del próximo cobro no cambia). */
+export async function deletePayment(paymentId: string): Promise<void> {
+  const { error } = await sb().rpc("kf_platform_delete_payment", { p_id: paymentId });
+  if (error) throw new Error("No se pudo borrar el pago.");
+}
+
+/**
+ * Lo que paga un box por cada cobro: mes, o año (12 meses con el descuento anual).
+ * El precio propio es por mes; el descuento se aplica al final.
+ */
+export function periodCharge(listMonthly: number, priceOverride: number | null, discountPct: number | null, period: BillingPeriod): number {
+  const monthly = priceOverride ?? listMonthly;
+  const base = period === "annual" ? Math.round(monthly * 12 * (1 - ANNUAL_DISCOUNT)) : monthly;
+  const pct = Math.min(100, Math.max(0, discountPct ?? 0));
+  return Math.round(base * (1 - pct / 100) * 100) / 100;
 }
 
 /** Lo que paga un box por mes: precio propio o el de lista, menos el descuento. */

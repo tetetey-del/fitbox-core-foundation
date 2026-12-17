@@ -123,7 +123,13 @@ export interface TenantSubscription {
   status: SubscriptionStatus;
   /** Fin de la prueba gratis (ISO). */
   trialEndsAt?: string | null;
+  /** Cómo paga Kinflow: por mes o por año. */
+  billingPeriod?: BillingPeriod;
+  /** Próxima renovación (YYYY-MM-DD). */
+  nextChargeOn?: string | null;
 }
+
+export type BillingPeriod = "monthly" | "annual";
 
 export interface Tenant extends BaseEntity {
   name: string;
