@@ -1,7 +1,7 @@
 // Kinflow: envía emails con Resend. La llama la base de datos (pg_net) con el secreto compartido.
 // Tipos: new_box (aviso a la plataforma), welcome (bienvenida al dueño de un box nuevo),
 // invitation (invitación), trial_ending (prueba por terminar), fee (recordatorio de cuota a la socia),
-// charge_due (le toca pagar Kinflow: aviso a la dueña y a la plataforma).
+// charge_due (le toca pagar Kinflow: aviso a la dueña y a la plataforma), trial_ended (terminó la prueba).
 // Cada lugar elige cómo llamarse (gimnasio, box, centro, estudio): los textos usan esa palabra.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -200,6 +200,29 @@ ${await paymentHtml()}
         cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
       });
       return Response.json(await send(to, `Tu prueba de Kinflow termina en ${days} día${days === 1 ? "" : "s"}`, html));
+    }
+
+    if (body.kind === "trial_ended") {
+      const { data: p } = await admin.from("tenant_plans").select("tenant_id,status").eq("tenant_id", body.id).maybeSingle();
+      if (!p || p.status !== "trial") return Response.json({ ok: false, info: "no está en prueba" });
+      const { data: t } = await admin.from("tenants").select("data").eq("id", p.tenant_id).maybeSingle();
+      const td = (t?.data ?? {}) as TenantData;
+      const tt = terms(td);
+      const to = await ownerEmails(p.tenant_id);
+      if (!to.length) return Response.json({ ok: false, info: "sin dueño" });
+      const html = layout({
+        color: td.brandColor,
+        logo: td.appIcon?.["192"],
+        boxName: td.name,
+        title: "Tu prueba gratis de Kinflow terminó",
+        body: `<p>¡Hola! Hoy terminó la prueba gratis de ${esc(td.name ?? `tu ${tt.place}`)}. Para que tu app no se pause, elige un plan:</p>
+${PLANS_HTML}
+${await paymentHtml()}
+<p>Cuando hagas el pago, lo dejo activo en el momento. Si tienes alguna duda, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
+<p>¡Gracias por confiar en Kinflow!</p>`,
+        cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
+      });
+      return Response.json(await send(to, "Tu prueba gratis de Kinflow terminó", html));
     }
 
     if (body.kind === "charge_due") {

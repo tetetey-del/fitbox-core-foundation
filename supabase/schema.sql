@@ -350,3 +350,7 @@ grant execute on function public.kf_get_invitation(text) to anon, authenticated;
 -- (2026-12-17, migración kinflow_datos_de_pago) platform_settings (una fila): titular, IBAN, Bizum y nota para
 --   que los boxes paguen. La carga la plataforma (kf_platform_set_payment_info); la dueña la lee con
 --   kf_payment_info(t); kf-email la incluye en los mails charge_due y trial_ending.
+-- (2026-12-18, migración kinflow_aviso_prueba_terminada) pg_cron kinflow-prueba-terminada (cada hora, :23) →
+--   kf_trial_ended_notices(): el día que termina la prueba, mail kf-email 'trial_ended' a la dueña + notificación
+--   'trial_ended' (campanita y móvil). Una vez por prueba (tenant_plans.trial_ended_notice_at; se reinicia si
+--   la plataforma cambia la fecha de fin de prueba).
