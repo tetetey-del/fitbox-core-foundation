@@ -166,6 +166,13 @@ function BoxRow({ box, onSaved }: { box: PlatformBox; onSaved: () => void }) {
   const [nextCharge, setNextCharge] = useState(box.nextChargeOn ?? "");
   const [saving, setSaving] = useState(false);
 
+  // Cuando la fila se recarga (por ejemplo, después de registrar un pago), la fecha del próximo
+  // cobro y la forma de pago se ponen al día. Si no, "Guardar" pisaba la fecha nueva con la vieja.
+  useEffect(() => {
+    setNextCharge(box.nextChargeOn ?? "");
+    setPeriod(box.billingPeriod ?? "monthly");
+  }, [box.nextChargeOn, box.billingPeriod]);
+
   const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
   const dirty =
     plan !== (box.plan ?? "pro") ||
@@ -498,6 +505,7 @@ function BillingBlock({
     setBusy(true);
     try {
       const next = await recordPayment({ tenantId: box.id, paidOn, period, amount: a, note: note.trim() || null });
+      if (next) setNextCharge(next);
       toast.success(`${box.name}: pago registrado${next ? ` · próximo cobro el ${formatDate(next)}` : ""}`);
       setAmount("");
       setNote("");
