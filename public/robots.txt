@@ -1,0 +1,25 @@
+# Kinflow: qué puede recorrer Google (y otros buscadores).
+# Permitido: todo lo que no esté en la lista (portada, demo, ayuda...).
+# Esto no protege datos: el acceso lo cuidan el login y los permisos.
+
+User-agent: *
+# Panel de la plataforma
+Disallow: /plataforma
+Disallow: /admin
+# Panel de los gimnasios (dueños, coaches y socios)
+Disallow: /dashboard
+Disallow: /clases
+Disallow: /configuracion
+Disallow: /feed
+Disallow: /mas
+Disallow: /membresia
+Disallow: /mi-cuenta
+Disallow: /onboarding/
+Disallow: /prs
+Disallow: /reservas
+Disallow: /retos
+Disallow: /rutinas
+Disallow: /socios
+Disallow: /tienda
+
+Sitemap: https://kinflow.es/sitemap.xml
