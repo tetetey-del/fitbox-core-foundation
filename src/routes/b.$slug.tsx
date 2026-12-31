@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, Share, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,14 @@ import { sb } from "@/lib/cloud/client";
 import { saveBoxBrand, type BoxBrand } from "@/lib/boxBrand";
 import { BoxIcon } from "./login";
 
+/** ?ir=/membresia: a dónde seguir después de poner la marca del box (lo usan los links de los mails). */
+function safePath(v: unknown): string | undefined {
+  return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") ? v : undefined;
+}
+
 export const Route = createFileRoute("/b/$slug")({
   head: () => ({ meta: [{ title: "Tu gimnasio — Kinflow" }] }),
+  validateSearch: (s: Record<string, unknown>): { ir?: string } => ({ ir: safePath(s.ir) }),
   component: BoxLandingPage,
 });
 
@@ -19,7 +25,9 @@ export const Route = createFileRoute("/b/$slug")({
  */
 function BoxLandingPage() {
   const { slug } = Route.useParams();
-  const { session } = useAuth();
+  const { ir } = Route.useSearch();
+  const navigate = useNavigate();
+  const { ready, session } = useAuth();
   const [brand, setBrand] = useState<BoxBrand | null | undefined>(undefined);
   const [platform, setPlatform] = useState<"ios" | "android" | "installed" | "other">("other");
 
@@ -49,7 +57,15 @@ function BoxLandingPage() {
     };
   }, [slug]);
 
-  if (brand === undefined) {
+  // Link de un mail (por ejemplo "Ver mi cuota"): con la marca del box ya puesta, se sigue directo
+  // a esa pantalla, o al login de ese box si todavía no hay sesión en este navegador.
+  useEffect(() => {
+    if (!ir || !brand || !ready) return;
+    if (session?.cloud) navigate({ to: ir, replace: true });
+    else navigate({ to: "/login", search: { redirect: ir }, replace: true });
+  }, [ir, brand, ready, session?.cloud, navigate]);
+
+  if (brand === undefined || (brand && ir)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

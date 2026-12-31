@@ -97,6 +97,14 @@ async function paymentHtml(): Promise<string> {
   return `<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f1f5f4;font-size:14px"><div style="font-weight:600;margin-bottom:4px">Cómo pagar</div>${rows.map((r) => `<div>${r}</div>`).join("")}</div>`;
 }
 
+/**
+ * Link a una pantalla de la app pasando por el link del box (kinflow.es/b/<dirección>?ir=/pantalla):
+ * así el login sale con el nombre y el logo de ESE box, aunque en ese móvil se haya entrado antes a otro.
+ */
+function boxUrl(td: TenantData, path: string): string {
+  return td.slug ? `${APP}/b/${encodeURIComponent(td.slug)}?ir=${encodeURIComponent(path)}` : `${APP}${path}`;
+}
+
 const PLAN_NAME: Record<string, string> = { starter: "Starter", pro: "Pro", business: "Business" };
 const euros = (n: number) => `${Number(n).toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
 
@@ -146,7 +154,7 @@ Deno.serve(async (req) => {
 ${link ? `<p>El link de tu ${esc(tt.place)} para tus socios es <a href="${esc(link)}">${esc(link.replace("https://", ""))}</a>.</p>` : ""}
 <p>Cualquier duda, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>. Te ayudo a ponerlo en marcha.</p>
 <p>¡Gracias por confiar en Kinflow!<br/>Cele</p>`,
-        cta: { label: "Entrar a Kinflow", url: `${APP}/login` },
+        cta: { label: "Entrar a Kinflow", url: boxUrl(td, "/dashboard") },
       });
       return Response.json(await send(to, `Bienvenido a Kinflow: ${box} ya está listo`, html));
     }
@@ -197,7 +205,7 @@ ${link ? `<p>El link de tu ${esc(tt.place)} para tus socios es <a href="${esc(li
 ${PLANS_HTML}
 ${await paymentHtml()}
 <p>Tus datos quedan guardados: no se pierde nada.</p>`,
-        cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
+        cta: { label: "Ver mi plan", url: boxUrl(td, "/configuracion") },
       });
       return Response.json(await send(to, `Tu prueba de Kinflow termina en ${days} día${days === 1 ? "" : "s"}`, html));
     }
@@ -220,7 +228,7 @@ ${PLANS_HTML}
 ${await paymentHtml()}
 <p>Cuando hagas el pago, lo dejo activo en el momento. Si tienes alguna duda, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
 <p>¡Gracias por confiar en Kinflow!</p>`,
-        cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
+        cta: { label: "Ver mi plan", url: boxUrl(td, "/configuracion") },
       });
       return Response.json(await send(to, "Tu prueba gratis de Kinflow terminó", html));
     }
@@ -252,7 +260,7 @@ ${await paymentHtml()}
 ${(await paymentHtml()) || "<p>Puedes hacer la transferencia o el Bizum como siempre.</p>"}
 <p>Si tienes alguna duda o quieres cambiar de plan, respóndeme este mail o escríbeme por <a href="${SUPPORT_WA}">WhatsApp</a>.</p>
 <p>¡Gracias por confiar en Kinflow!</p>`,
-          cta: { label: "Ver mi plan", url: `${APP}/configuracion#plan` },
+          cta: { label: "Ver mi plan", url: boxUrl(td, "/configuracion") },
         });
         results.owner = await send(owners, `Tu plan de Kinflow se renueva el ${when}`, html);
       }
@@ -286,7 +294,7 @@ ${(await paymentHtml()) || "<p>Puedes hacer la transferencia o el Bizum como sie
         boxName: box,
         title: n.title,
         body: `<p>${esc(n.body)}</p>`,
-        cta: { label: "Ver mi cuota", url: `${APP}/membresia` },
+        cta: { label: "Ver mi cuota", url: boxUrl(td, "/membresia") },
         footer: `Enviado por ${esc(box)} con Kinflow`,
       });
       return Response.json(await send([email], `${box}: ${n.title.toLowerCase()}`, html));
