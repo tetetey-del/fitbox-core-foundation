@@ -86,6 +86,11 @@ function RegisterPage() {
       title="Crea tu gimnasio en Kinflow"
       subtitle="Configura tu cuenta de admin. Tardarás menos de un minuto."
     >
+      <div className="mb-4 rounded-md border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+        <strong className="text-foreground">¿Eres socio o coach de un gimnasio?</strong> No necesitas crear uno: entra
+        con el enlace de invitación que te mandó tu gimnasio, o{" "}
+        <Link to="/login" className="text-foreground underline">inicia sesión</Link> si ya tienes cuenta.
+      </div>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Nombre">
           <Input value={boxName} onChange={(e) => setBoxName(e.target.value)} required autoFocus placeholder="Nombre de tu gimnasio o box" />

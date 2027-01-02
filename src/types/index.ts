@@ -604,7 +604,9 @@ export type NotificationType =
   | "program_assigned"
   | "order_ready"
   | "platform_new_box"
-  | "booking_week_open";
+  | "booking_week_open"
+  /** Se registró con "Crear mi gimnasio" pero ya figuraba como socio/coach: se lo sumó a ese gimnasio. */
+  | "joined_existing_box";
 
 export interface Notification extends BaseEntity {
   tenantId: string;
